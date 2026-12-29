@@ -1,12 +1,13 @@
 import './env.mjs';import fs from 'fs';import pc from 'polygon-clipping';import * as SS from 'straight-skeleton';
 const pr=globalThis.process;const SB=SS.SkeletonBuilder||SS.default?.SkeletonBuilder;await SB.init();
-const d=JSON.parse(fs.readFileSync('data/osm.json'));
+// plan large d'abord, puis le centre déjà soigné, qui l'emporte
+const d=JSON.parse(fs.readFileSync('data/osm-grand.json'));d.elements.push(...JSON.parse(fs.readFileSync('data/osm.json')).elements);
 d.elements.push(...JSON.parse(fs.readFileSync('data/cr.json')).elements);
 const LAT=48.1113,LON=-1.6800,KY=111320,KX=KY*Math.cos(LAT*Math.PI/180);
 const P=(lat,lon)=>[(lon-LON)*KX,-(lat-LAT)*KY];
 const N=new Map,W=new Map,R=[];
-for(const e of d.elements){if(e.type=='node'){const o=N.get(e.id);N.set(e.id,{id:e.id,p:P(e.lat,e.lon),t:e.tags||o?.t})}else if(e.type=='way'){const o=W.get(e.id);if(!o||e.tags)W.set(e.id,e)}else R.push(e)}
-const [x0,z1]=P(48.1064,-1.6886),[x1,z0]=P(48.1166,-1.6659);
+for(const e of d.elements){if(e.type=='node'){const o=N.get(e.id);N.set(e.id,{id:e.id,p:P(e.lat,e.lon),t:e.tags||o?.t})}else if(e.type=='way'){const o=W.get(e.id);if(!o||e.tags)W.set(e.id,e)}else if(e.tags||!R.some(q=>q.id==e.id)){const i=R.findIndex(q=>q.id==e.id);i<0?R.push(e):R[i]=e}}
+const [x0,z1]=P(48.1015,-1.7165),[x1,z0]=P(48.1185,-1.6600);
 const B=[x0,z0,x1,z1].map(Math.round);const inB=p=>p[0]>B[0]&&p[0]<B[2]&&p[1]>B[1]&&p[1]<B[3];
 const r1=v=>Math.round(v*10)/10,flat=r=>r.flatMap(p=>[r1(p[0]),r1(p[1])]);
 const pts=w=>w.nodes.map(i=>N.get(i)?.p).filter(Boolean);
@@ -21,7 +22,7 @@ const segD=(p,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz;let t=l?((p[0
 const hash=n=>{let x=Math.sin(n*12.9898)*43758.5453;return x-Math.floor(x)};
 const zones=[[48.1141,-1.6812,95,'t'],[48.1112,-1.6838,115,'t'],[48.1122,-1.6745,85,'t'],[48.1127,-1.6799,40,'t'],[48.1115,-1.6790,190,'s']].map(z=>[...P(z[0],z[1]),z[2],z[3]]);
 // buildings
-const out={b:[],roads:[],water:[],ground:[],green:[],trees:[],cross:[],spots:[],named:{},B};
+const out={b:[],roads:[],rails:[],water:[],ground:[],green:[],trees:[],cross:[],spots:[],named:{},B};
 const src=[];const used=new Set;
 for(const rel of R)if(rel.tags?.building){const g=rings(rel);for(const o of g.outer)src.push({id:rel.id,t:rel.tags,o,h:g.inner.filter(i=>pip(i[0],o))});rel.members.forEach(m=>used.add(m.ref))}
 for(const w of W.values())if(w.tags?.building&&!used.has(w.id)&&w.nodes[0]==w.nodes.at(-1))src.push({id:w.id,t:w.tags,o:pts(w),h:[]});
@@ -33,6 +34,7 @@ for(const s of src){const t=s.t;if(+t.layer<0||t.location=='underground'||/roof|
  const r=hash(s.id%99991),r2=hash(s.id%7919+3);const dc=Math.hypot(...c);
  let L=+t['building:levels']||0;if(!L&&t.height)L=Math.max(1,Math.round((parseFloat(t.height)-3)/3));
  if(!L)L=A<45?1:A<90?2+(r*2|0):dc<500?3+(r*2.4|0):2+(r*3|0);
+ const neuf=c[0]<-639||c[0]>1048||c[1]<-590||c[1]>545,sansL=!+t['building:levels']&&!t.height;if(neuf&&sansL){if(A>2500)L=1+(r*2|0);else if(A<140||t.building=='house')L=Math.min(L,2)}
  let k=null;for(const z of zones)if(Math.hypot(c[0]-z[0],c[1]-z[1])<z[2]){if(z[3]=='t'){if(r2<.78){k='timber';break}}else {k=r2<.75?'stone':'plaster';break}}
  if(!k)k=L>=6||A>1500?'modern':r2<.45?'plaster':r2<.62?'stone':r2<.8?'brick':'modern';
  if(k=='timber'){if(A>520)k='stone';else L=Math.min(Math.max(L,3),4)}
@@ -51,27 +53,28 @@ for(const s of src){const t=s.t;if(+t.layer<0||t.location=='underground'||/roof|
 // water
 let ww=[];for(const w of W.values())if(w.tags?.natural=='water'&&w.nodes[0]==w.nodes.at(-1))ww.push([pts(w)]);
 for(const rel of R)if(rel.tags?.natural=='water'){const g=rings(rel);for(const o of g.outer)ww.push([[...o,o[0]]],);out.inn=g.inner.length}
-const PAD=700,rect=[[[B[0]-PAD,B[1]-PAD],[B[2]+PAD,B[1]-PAD],[B[2]+PAD,B[3]+PAD],[B[0]-PAD,B[3]+PAD],[B[0]-PAD,B[1]-PAD]]];
+const PAD=900,rect=[[[B[0]-PAD,B[1]-PAD],[B[2]+PAD,B[1]-PAD],[B[2]+PAD,B[3]+PAD],[B[0]-PAD,B[3]+PAD],[B[0]-PAD,B[1]-PAD]]];
 const q=ps=>ps.map(r=>r.map(p=>[r1(p[0]),r1(p[1])]));
 let isl=[];for(const rel of R)if(rel.tags?.natural=='water')isl.push(...rings(rel).inner.map(r=>[r]));
 let wu=pc.intersection(pc.union(...ww.map(q)),rect);if(isl.length)wu=pc.difference(wu,...isl.map(q));
 out.water=wu.map(p=>p.map(r=>flat(open(r))));out.ground=pc.difference(rect,wu).map(p=>p.map(r=>flat(open(r))));
 // roads
-const WD={primary:9,secondary:8,tertiary:7,primary_link:6,residential:5.5,living_street:5,service:3.6,busway:6.5,pedestrian:6,footway:2,cycleway:2.2,path:1.6,steps:2.4};
-for(const w of W.values()){const t=w.tags||{};const h=t.highway;if(!WD[h]||t.area=='yes'&&h!='pedestrian'||t.indoor=='yes'||(+t.layer<0)||(+t.level<0)||(t.tunnel&&t.tunnel!='building_passage'))continue;
+const WD={primary:9,secondary:8,tertiary:7,primary_link:6,residential:5.5,unclassified:6,living_street:5,service:3.6,busway:6.5,pedestrian:6,footway:2,cycleway:2.2,path:1.6,steps:2.4};
+for(const w of W.values()){const t=w.tags||{};const h=t.highway;if(!WD[h]||t.area=='yes'&&h!='pedestrian'||t.indoor=='yes'||(+t.layer<0)||(+t.level<0)||(t.tunnel&&t.tunnel!='building_passage'&&!/ary|resid|unclass/.test(h)))continue;
  const p=pts(w);if(p.length<2||!p.some(inB))continue;
  if(t.area=='yes'||(h=='pedestrian'&&w.nodes[0]==w.nodes.at(-1))){out.green.push({k:'plaza',p:flat(open(p)),n:t.name});continue}
  let wd=WD[h];if(+t.lanes>1&&/ary/.test(h))wd=Math.min(14,+t.lanes*3.2);if(parseFloat(t.width))wd=Math.min(16,parseFloat(t.width));
- const o={k:h,w:wd,p:flat(p),i:w.nodes.map(i=>i)};if(t.name)o.n=t.name;if(t.oneway=='yes'||t.junction=='roundabout')o.o=1;if(t.oneway=='-1')o.o=-1;if(t.bridge)o.b=1;if(t.tunnel)o.t=1;if(/no|private/.test(t.access||'')||t.service=='parking_aisle'||t.motor_vehicle=='no')o.x=1;out.roads.push(o);
+ const o={k:h=='unclassified'?'residential':h,w:wd,p:flat(p),i:w.nodes.map(i=>i)};if(t.name)o.n=t.name;if(t.oneway=='yes'||t.junction=='roundabout')o.o=1;if(t.oneway=='-1')o.o=-1;if(t.bridge)o.b=1;if(t.tunnel)o.t=1;if(/no|private/.test(t.access||'')||t.service=='parking_aisle'||t.motor_vehicle=='no')o.x=1;out.roads.push(o);
  if(/ary|resid|living/.test(h))for(let i=1;i<w.nodes.length-1;i++){const n=N.get(w.nodes[i]);if(n?.t?.highway=='crossing'){const a=p[i-1],b=p[i+1];if(a&&b)out.cross.push([r1(n.p[0]),r1(n.p[1]),+Math.atan2(b[0]-a[0],b[1]-a[1]).toFixed(2),wd])}}}
+for(const w of W.values()){const t=w.tags||{};if(t.railway!='rail'||t.tunnel||+t.layer<0)continue;const p=pts(w);if(p.length>1&&p.some(inB))out.rails.push(flat(p))}
 // reindex nodes
 const ix=new Map;for(const r of out.roads)r.i=r.i.map(i=>{if(!ix.has(i))ix.set(i,ix.size);return ix.get(i)});
-const gk=t=>/park|garden/.test(t.leisure||'')?'park':t.leisure=='pitch'?'pitch':/grass|forest/.test(t.landuse||'')?'grass':t.place=='square'?'plaza':null;
+const gk=t=>/park|garden/.test(t.leisure||'')?'park':t.leisure=='pitch'?'pitch':/grass|forest/.test(t.landuse||'')?'grass':t.place=='square'?'plaza':t.landuse=='railway'?'rail':null;
 for(const w of W.values()){const k=w.tags&&gk(w.tags);if(k&&w.nodes[0]==w.nodes.at(-1)){const p=open(pts(w));if(p.length>2&&p.some(inB))out.green.push({k,p:flat(p),n:w.tags.name})}}
 for(const rel of R){const k=gk(rel.tags||{});if(k)for(const o of rings(rel).outer)out.green.push({k,p:flat(open(o)),n:rel.tags.name})}
 for(const n of N.values()){if(!inB(n.p)||!n.t)continue;const t=n.t;if(t.natural=='tree')out.trees.push(...n.p.map(r1));else if(t.shop||/restaurant|cafe|bar|pub/.test(t.amenity||''))out.spots.push([...n.p.map(r1),t.shop?0:1])}
 fs.writeFileSync('data/map.json',JSON.stringify(out));
-console.log({b:out.b.length,roofFail,roads:out.roads.length,water:out.water.map(p=>p.length+':'+p[0].length/2),ground:out.ground.length,green:out.green.length,trees:out.trees.length/2,cross:out.cross.length,spots:out.spots.length,B,kb:fs.statSync('data/map.json').size/1024|0});
+console.log({b:out.b.length,roofFail,roads:out.roads.length,rails:out.rails.length,water:out.water.map(p=>p.length+':'+p[0].length/2),ground:out.ground.length,green:out.green.length,trees:out.trees.length/2,cross:out.cross.length,spots:out.spots.length,B,kb:fs.statSync('data/map.json').size/1024|0});
 const kk={};out.b.forEach(b=>kk[b.k]=(kk[b.k]||0)+1);console.log(kk);for(const n in out.named)console.log(n,out.named[n].c,out.named[n].A,out.named[n].o.length/2);
 // svg preview
 const S=[];const poly=(r,f)=>S.push(`<path d="${r.map(a=>{let s='';for(let i=0;i<a.length;i+=2)s+=(i?'L':'M')+a[i]+' '+a[i+1];return s+'Z'}).join('')}" fill="${f}" fill-rule="evenodd"/>`);

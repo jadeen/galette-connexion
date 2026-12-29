@@ -104,7 +104,7 @@ function mur(city, pts, h) {
 
 // après la chaussée : bâtiments, revêtements, murs
 export function chezyBuild(city) {
-  for (const b of city.D.b) if (b.cu) b.cu.gen(new Kit(city, (b.bb[0] + b.bb[2]) / 2, (b.bb[1] + b.bb[3]) / 2), city, b.r.slice().reverse(), b.cu, b);
+  for (const b of city.D.b) if (b.cu?.gen) b.cu.gen(new Kit(city, (b.bb[0] + b.bb[2]) / 2, (b.bb[1] + b.bb[3]) / 2), city, b.r.slice().reverse(), b.cu, b);
   city.layer('_voie', 'asphalt', 4, .055); city.M._voie.color.set('#ffe3c0'); city.layer('_herbe', 'grass', 3, .045);
   city.poly('_herbe', [...side(PISTE, 1.3), ...BERGE.slice().reverse()], [], 5); city.ribbon('_voie', PISTE, 2.6, 5); city.ribbon('_voie', ALLEE, 2.2, 5); city.layer('_beton', 'kerb', 4, .055); city.M._beton.color.set('#c2bdb2'); city.ribbon('_beton', side(PISTE_SUD, .3), 3, 4); muret(city);
   const V = side(line([[-556.7, -322.7], [-559.5, -335], [-560.4, -350], [-559.3, -362.2], [-556.5, -375.3], [-551.7, -388], [-542, -412]]), -4.1); city.ribbon('_herbe', V, 1.7, 5, false); // accotement planté devant les immeubles

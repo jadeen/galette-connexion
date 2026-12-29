@@ -1,7 +1,7 @@
 // Histoire et dialogues : tout est inventé
 export const STORY = {
   who: { nol: ['Nolwenn', 1.15], mado: ['Mado', .9], gwen: ['Gwenolé, le boucher', .7], kev: ['Kévin, étudiant', 1.05], juge: ['Le juge Le Goff', .6] },
-  labels: [['Les Lices', -300, -205], ['Mairie', 0, -30], ['Opéra', 105, -30], ['Parlement', 162, -150], ['Sainte-Anne', -40, -300], ['Cathédrale', -250, -60], ['République', 62, 170], ['La Criée', 28, 420], ['Le Thabor', 860, -330], ['Rue Saint-Michel', -165, -280]],
+  labels: [['Les Lices', -300, -205], ['Mairie', 0, -30], ['Opéra', 105, -30], ['Parlement', 162, -150], ['Sainte-Anne', -40, -300], ['Cathédrale', -250, -60], ['République', 62, 170], ['La Criée', 28, 420], ['Le Thabor', 860, -330], ['Gare', 565, 830], ['Roazhon Park', -2443, 330], ['Le Colombier', -20, 720], ['Les Horizons', -739, -110], ['Rue Saint-Michel', -165, -280]],
   intro: [['nol', 'Samedi matin, place de la Mairie. Il fait beau. À Rennes. C’est louche.', 'reflexion'], ['nol', 'Message de Mado : « Viens aux Lices. Vite. C’est une question de vie, de mort et de saucisse. »', 'surprise']],
   steps: [
     { txt: 'Rejoins Mado au marché des Lices', at: 'lices', type: 'talk', with: 'mado', lines: [['mado', 'Nolwenn ! Une catastrophe. Quarante galettes prêtes, et plus une saucisse.', 'peur', 'surprise'], ['nol', 'Une galette sans saucisse… c’est juste une crêpe triste.', 'triste', 'triste'], ['mado', 'Des gens sont repartis avec du jambon. Du JAMBON, Nolwenn.', 'colere', 'gene'], ['mado', 'Prends ma camionnette et file voir Gwenolé, à la Criée. Et roule doucement au retour : une saucisse, ça se respecte.', 'fier', 'joie']] },

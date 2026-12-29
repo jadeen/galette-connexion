@@ -2,6 +2,8 @@ node_modules/
 dist/
 data/osm.json
 data/cr.json
+data/osm-grand.json
+data/prev.html
 .claude/
 .DS_Store
 galette-connexion.html

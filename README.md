@@ -2,7 +2,7 @@
 
 Un jeu 3D en monde ouvert dans le centre de Rennes, à jouer dans le navigateur. Quarante galettes, zéro saucisse, et toi.
 
-On explore la ville à pied ou en voiture, on aide Mado à sauver son stand du marché des Lices, et on cherche 20 galettes dorées. Au clavier et à la souris, ou au doigt sur téléphone et tablette.
+On explore la ville à pied ou en voiture, on aide Mado à sauver son stand du marché des Lices, et on cherche 30 galettes dorées. Au clavier et à la souris, ou au doigt sur téléphone et tablette.
 
 ## Commandes
 
@@ -39,12 +39,14 @@ Le jeu est alors sur http://localhost:5188/galette-connexion.html. Chaque envoi 
 - `src/people.js` : personnages (visages et émotions, mains, garde-robe, démarches)
 - `src/qualite.js` : niveaux de qualité d'image
 - `src/tactile.js` : commandes au doigt
+- `src/quartiers.js` : chargement de la ville par carrés de 256 m autour du joueur
+- `src/gare.js` : gare, trains et Roazhon Park
 - `src/geo.js` : boîtes aux arêtes arrondies
 - `src/chezy.js` : boulevard de Chézy et rue de Dinan, dessinés d'après les photos de rue de [Panoramax](https://panoramax.fr)
 - `src/actors.js` : véhicules
 - `src/story.js` : mission et dialogues
 - `src/main.js` : boucle de jeu
-- `tools/map.mjs` : conversion d'un export OpenStreetMap (`data/osm.json`, non inclus) en `data/map.json`
+- `tools/map.mjs` : conversion d'un export OpenStreetMap (`data/osm-grand.json` et `data/osm.json`, non inclus) en `data/map.json`
 
 ## Crédits
 
