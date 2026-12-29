@@ -13,7 +13,7 @@ On explore la ville à pied ou en voiture, on aide Mado à sauver son stand du m
 | Maj | Courir |
 | Espace | Sauter, frein à main |
 | E | Parler, monter, descendre |
-| M | Carte |
+| M | Carte (molette ou + / − pour zoomer) |
 | R / H | Radio, klaxon |
 | N | Avancer de six heures |
 
