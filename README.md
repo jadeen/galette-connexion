@@ -2,7 +2,7 @@
 
 Un jeu 3D en monde ouvert dans le centre de Rennes, à jouer dans le navigateur. Quarante galettes, zéro saucisse, et toi.
 
-On explore la ville à pied ou en voiture, on aide Mado à sauver son stand du marché des Lices, et on cherche 20 galettes dorées. Sur ordinateur, avec clavier et souris.
+On explore la ville à pied ou en voiture, on aide Mado à sauver son stand du marché des Lices, et on cherche 20 galettes dorées. Au clavier et à la souris, ou au doigt sur téléphone et tablette.
 
 ## Commandes
 
@@ -16,6 +16,10 @@ On explore la ville à pied ou en voiture, on aide Mado à sauver son stand du m
 | M | Carte |
 | R / H | Radio, klaxon |
 | N | Avancer de six heures |
+
+Sur écran tactile : pouce gauche pour marcher ou tourner, pouce droit pour regarder, boutons pour le reste.
+
+La qualité d'image (légère, moyenne, belle) est choisie d'après la machine et baisse d'elle-même si le jeu ralentit. Le bouton « Image » du menu permet de la fixer, et `?image=0`, `1` ou `2` dans l'adresse de l'essayer.
 
 ## Développement
 
@@ -33,6 +37,8 @@ Le jeu est alors sur http://localhost:5188/galette-connexion.html. Chaque envoi 
 - `src/relief.js` : volumes des façades autour du joueur (encadrements, volets, colombages, balcons, auvents)
 - `src/film.js` : image finale façon film d'animation (ombres de contact, halo, flou, étalonnage)
 - `src/people.js` : personnages (visages et émotions, mains, garde-robe, démarches)
+- `src/qualite.js` : niveaux de qualité d'image
+- `src/tactile.js` : commandes au doigt
 - `src/geo.js` : boîtes aux arêtes arrondies
 - `src/chezy.js` : boulevard de Chézy et rue de Dinan, dessinés d'après les photos de rue de [Panoramax](https://panoramax.fr)
 - `src/actors.js` : véhicules

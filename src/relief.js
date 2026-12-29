@@ -4,8 +4,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { toon } from './textures.js';
 import { bay } from './bays.js';
 import { rbox } from './geo.js';
+import { q as niveau } from './qualite.js';
 
-const CELL = 32, R = 112, PRES = 46, V = 19; // portée du relief ; valeurs par travée (matrice et teinte)
+const CELL = 32, V = 19; // portée du relief ; valeurs par travée (matrice et teinte)
 // largeur et hauteur d'une travée, en mètres puis en pixels
 const DIM = (k) => /^timber|^stone|^plaster|^brick|^modern/.test(k) ? [2.7, 3, 256, 1024 / 3] : k == 'g_shop' ? [5.4, 3.7, 512, 512] : k[0] == 'g' && k[1] == '_' ? [2.7, 3.7, 256, 512] : k == 'grand' ? [3.6, 5, 256, 512] : [6, 10, 512, 1024];
 const paint = (g, hex) => { g = g.index ? g.toNonIndexed() : g; const c = new THREE.Color(hex), a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) a.set([c.r, c.g, c.b], i); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };
@@ -38,9 +39,9 @@ export class Relief {
   bay(kind, i, j, x, y, z, nx, nz, w, h, c) { const D = DIM(kind); this.put(kind + '|' + bay(kind, i, j).id, () => build(kind, i, j), x, y, z, Math.atan2(nx, nz), w / D[0], h / D[1], c); }
   corner(x, y, z, a, b, h, c) { this.put('chaine', chaine, x, y, z, Math.atan2(a[0] + b[0], a[1] + b[1]) - Math.PI / 4, 1, h / 3, c); }
   finish() { for (const m of this.cells.values()) for (const [k, a] of m) m.set(k, new Float32Array(a)); for (const m of this.mods.values()) { m.v = [1, 0].map((fin) => { doux = !!fin; const cap = Math.min(m.n, fin ? 1500 : 5000), q = new THREE.InstancedMesh(m.make(), this.mat, cap); q.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); q.count = 0; q.visible = q.frustumCulled = false; q.castShadow = !!fin; q.receiveShadow = true; this.group.add(q); return { q, cap, k: 0 }; }); } }
-  update(x, z) {
-    if (this.at && Math.hypot(this.at[0] - x, this.at[1] - z) < 10) return; this.at = [x, z]; for (const m of this.mods.values()) for (const w of m.v) w.k = 0; const L = [], a = Math.ceil(R / CELL), I = Math.floor(x / CELL), J = Math.floor(z / CELL);
-    for (let i = -a; i <= a; i++) for (let j = -a; j <= a; j++) { const d = Math.hypot((I + i + .5) * CELL - x, (J + j + .5) * CELL - z), c = d < R && this.cells.get((I + i) * 10007 + J + j); if (c) L.push([d, c]); } L.sort((p, q) => p[0] - q[0]);
+  update(x, z, a0, ouv) { // a0 : direction du regard, ouv : demi-angle montré
+    const { relief: R, fin: PRES } = niveau(), at = this.at; if (at && at[3] == R && Math.hypot(at[0] - x, at[1] - z) < 8 && Math.abs(Math.atan2(Math.sin(at[2] - a0), Math.cos(at[2] - a0))) < .3 && Math.abs(at[4] - ouv) < .1) return; this.at = [x, z, a0, R, ouv]; for (const m of this.mods.values()) for (const w of m.v) w.k = 0; const L = [], a = Math.ceil(R / CELL), I = Math.floor(x / CELL), J = Math.floor(z / CELL);
+    for (let i = -a; i <= a; i++) for (let j = -a; j <= a; j++) { const dx = (I + i + .5) * CELL - x, dz = (J + j + .5) * CELL - z, d = Math.hypot(dx, dz), c = d < R && this.cells.get((I + i) * 10007 + J + j); if (!c) continue; if (d > 36) { const e = Math.atan2(dx, dz) - a0; if (Math.abs(Math.atan2(Math.sin(e), Math.cos(e))) > ouv + .35 + 23 / d) continue; } L.push([d, c]); } L.sort((p, q) => p[0] - q[0]);
     for (const [d, c] of L) for (const [k, v] of c) { const w = this.mods.get(k).v[d < PRES ? 0 : 1], M = w.q.instanceMatrix.array, C = w.q.instanceColor.array; for (let q = 0; q < v.length && w.k < w.cap; q += V) { M.set(v.subarray(q, q + 16), w.k * 16); C.set(v.subarray(q + 16, q + V), w.k++ * 3); } }
     for (const m of this.mods.values()) for (const w of m.v) { const q = w.q; q.count = w.k; q.visible = w.k > 0; if (w.k) for (const [b, s] of [[q.instanceMatrix, 16], [q.instanceColor, 3]]) { b.clearUpdateRanges(); b.addUpdateRange(0, w.k * s); b.needsUpdate = true; } }
   }

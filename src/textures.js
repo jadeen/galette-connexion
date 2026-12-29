@@ -1,17 +1,18 @@
 // Toutes les textures sont dessinées par le jeu, façon film d'animation : couleurs peintes, joints doux et matière légère.
 import * as THREE from 'three';
+import { PETIT } from './qualite.js';
 import { bay, SHOPS, ROOF, INK } from './bays.js';
 
 export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); const f = (v) => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
-function tex(c, srgb = true) { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }
+function tex(c, srgb = true) { if (PETIT && c.width >= 512) { const d = mk(c.width / 2, c.height / 2); d.getContext('2d').drawImage(c, 0, 0, d.width, d.height); c = d; } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = PETIT ? 2 : 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }
 
 // Lumière enveloppante : le bord de l'ombre est doux et tire vers le corail, avec un liseré clair sur les contours
 { const C = THREE.ShaderChunk, a = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', k = 'lights_physical_pars_fragment', i = C[k].lastIndexOf(a); if (i < 0) console.warn('éclairage doux indisponible');
   else { let e = C[k].slice(i).replace(a, 'float rawNL = dot( geometryNormal, directLight.direction ), dotNL = saturate( ( rawNL + .28 ) / 1.28 );\n\tvec3 doux = mix( vec3( 1.12, .8, .78 ), vec3( 1. ), smoothstep( 0., .5, dotNL ) );').replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * doux * directLight.color, net = saturate( rawNL ) * directLight.color;').replace('irradiance * specularBRDF', 'net * specularBRDF'); C[k] = C[k].slice(0, i) + e; }
   C.lights_fragment_end += '\n#ifdef STANDARD\n{ float lis = pow( 1. - saturate( dot( geometryNormal, geometryViewDir ) ), 3. ); reflectedLight.indirectDiffuse += lis * .3 * reflectedLight.indirectDiffuse + lis * .16 * reflectedLight.directDiffuse; }\n#endif'; }
-export function toon(o = {}) { const { roughness = .75, metalness = 0, envMapIntensity, ...r } = o; return new (o.clearcoat ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial)({ roughness: Math.max(.3, roughness), metalness: Math.min(.15, metalness), ...r }); }
+export function toon(o = {}) { const { roughness = .75, metalness = 0, envMapIntensity, ...r } = o; if (PETIT) { delete r.clearcoat; delete r.clearcoatRoughness; } return new (o.clearcoat && !PETIT ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial)({ roughness: Math.max(.3, roughness), metalness: Math.min(.15, metalness), ...r }); }
 // grain commun à toutes les matières
 const grain = (() => { const n = 256, c = mk(n, n), g = c.getContext('2d'), R = rng(404); g.fillStyle = '#808080'; g.fillRect(0, 0, n, n); for (let i = 0; i < 900; i++) { const x = R() * n, y = R() * n, r = 3 + R() * 15, v = R() < .5 ? 0 : 255; for (const dx of [-n, 0, n]) for (const dy of [-n, 0, n]) { if (x + dx + r < 0 || x + dx - r > n || y + dy + r < 0 || y + dy - r > n) continue; const q = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); q.addColorStop(0, `rgba(${v},${v},${v},.16)`); q.addColorStop(1, `rgba(${v},${v},${v},0)`); g.fillStyle = q; g.fillRect(x + dx - r, y + dy - r, r * 2, r * 2); } }
   const s = g.getImageData(0, 0, n, n).data, im = g.createImageData(n, n), H = (x, y) => s[((y + n) % n * n + (x + n) % n) * 4] / 255; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const a = (H(x - 1, y) - H(x + 1, y)) * 5, b = (H(x, y + 1) - H(x, y - 1)) * 5, l = 1 / Math.hypot(a, b, 1), i = (y * n + x) * 4; im.data.set([(a * l * .5 + .5) * 255, (b * l * .5 + .5) * 255, (l * .5 + .5) * 255, 255], i); } g.putImageData(im, 0, 0); return tex(c, false); })();

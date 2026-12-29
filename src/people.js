@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { toon, rng } from './textures.js';
 import { rbox } from './geo.js';
+import { q as niveau } from './qualite.js';
 const C = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, mel = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI;
 
@@ -14,15 +15,15 @@ const OS = [['hips', '', 0, .93, 0], ['spine', 'hips', 0, 1.06, 0], ['head', 'sp
 const B = Object.fromEntries(OS.map((o, i) => [o[0], i])), BP = OS.map(([, , x, y, z]) => [x, W(y), z]), PAR = OS.map((o) => o[1] ? B[o[1]] : -1);
 
 const cache = new Map;
-function body(o) {
-  const key = JSON.stringify(o); if (cache.has(key)) return cache.get(key);
+function body(o, loin = false) {
+  const key = JSON.stringify(o) + loin, D = (n, m = 3) => loin ? Math.max(m, Math.round(n * .5)) : n; if (cache.has(key)) return cache.get(key);
   const P = [], N = [], K = [], I = [], SI = [], SW = [];
   // anneaux [x, y, z, rx, rz, couleur, os1, os2, poids2]
-  const loft = (rs, n = 14) => { const s0 = P.length / 3; rs.forEach((r, j) => { const a = rs[Math.max(0, j - 1)], b = rs[Math.min(rs.length - 1, j + 1)], dy = b[1] - a[1] || 1e-3, dr = (b[3] - a[3]) / dy, c0 = C(r[5]), w = r[8] || 0; for (let i = 0; i <= n; i++) { const t = i / n * PI * 2, c = Math.cos(t), s = Math.sin(t), v = new THREE.Vector3(c / Math.max(r[3], .01), -dr / Math.max(r[3], .02), s / Math.max(r[4], .01)).normalize(); P.push(r[0] + c * r[3], r[1], r[2] + s * r[4]); N.push(v.x, v.y, v.z); K.push(...c0); SI.push(r[6], r[7] ?? r[6], 0, 0); SW.push(1 - w, w, 0, 0); } }); const up = rs[rs.length - 1][1] > rs[0][1]; for (let j = 0; j < rs.length - 1; j++) for (let i = 0; i < n; i++) { const a = s0 + j * (n + 1) + i, b = a + n + 1; I.push(...(up ? [a, b, a + 1, a + 1, b, b + 1] : [a, a + 1, b, a + 1, b + 1, b])); } return s0; };
+  const loft = (rs, n = 14) => { n = D(n, 5); const s0 = P.length / 3; rs.forEach((r, j) => { const a = rs[Math.max(0, j - 1)], b = rs[Math.min(rs.length - 1, j + 1)], dy = b[1] - a[1] || 1e-3, dr = (b[3] - a[3]) / dy, c0 = C(r[5]), w = r[8] || 0; for (let i = 0; i <= n; i++) { const t = i / n * PI * 2, c = Math.cos(t), s = Math.sin(t), v = new THREE.Vector3(c / Math.max(r[3], .01), -dr / Math.max(r[3], .02), s / Math.max(r[4], .01)).normalize(); P.push(r[0] + c * r[3], r[1], r[2] + s * r[4]); N.push(v.x, v.y, v.z); K.push(...c0); SI.push(r[6], r[7] ?? r[6], 0, 0); SW.push(1 - w, w, 0, 0); } }); const up = rs[rs.length - 1][1] > rs[0][1]; for (let j = 0; j < rs.length - 1; j++) for (let i = 0; i < n; i++) { const a = s0 + j * (n + 1) + i, b = a + n + 1; I.push(...(up ? [a, b, a + 1, a + 1, b, b + 1] : [a, a + 1, b, a + 1, b + 1, b])); } return s0; };
   // le bas d'une jupe ou d'un manteau suit les cuisses
   const souple = (s0, bas) => { for (let i = s0; i < P.length / 3; i++) { const x = P[i * 3], y = P[i * 3 + 1]; if (y > .94) continue; const w = clamp((.94 - y) / (.94 - bas), 0, 1) * .66, l = .5 + .5 * clamp(x / .09, -1, 1); SI.splice(i * 4, 4, 0, B.thighL, B.thighR, 0); SW.splice(i * 4, 4, 1 - w, w * l, w * (1 - l), 0); } };
   const add = (g, col, bone) => { const s = P.length / 3, p = g.attributes.position, n = g.attributes.normal, c = C(col); for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); K.push(...c); SI.push(bone, 0, 0, 0); SW.push(1, 0, 0, 0); } if (g.index) for (const i of g.index.array) I.push(s + i); else for (let i = 0; i < p.count; i++) I.push(s + i); };
-  const sph = (r, x, y, z, sx = 1, sy = 1, sz = 1, q = 14) => new THREE.SphereGeometry(r, q, q * .75 | 0).scale(sx, sy, sz).translate(x, y, z), cap = (r, l, q = 8) => new THREE.CapsuleGeometry(r, l, 3, q), tore = (R, r, a = 8, b = 20) => new THREE.TorusGeometry(R, r, a, b);
+  const sph = (r, x, y, z, sx = 1, sy = 1, sz = 1, q = 14) => new THREE.SphereGeometry(r, D(q, r > .05 ? 8 : 5), D(q * .75 | 0, r > .05 ? 6 : 4)).scale(sx, sy, sz).translate(x, y, z), cap = (r, l, q = 8) => new THREE.CapsuleGeometry(r, l, D(3, 1), D(q, 4)), tore = (R, r, a = 8, b = 20) => new THREE.TorusGeometry(R, r, D(a), D(b, 8));
   const f = (o.fat || 1) * 1.1, { top, pants: pt, skin: sk, fem, hair } = o, S = B.spine, H = B.head;
 
   // ---------- buste ----------
@@ -31,7 +32,7 @@ function body(o) {
   const gonfle = (y) => o.doudoune ? 1.13 + .06 * Math.abs(Math.sin((y - .93) * 27)) : 1, col = (y, i) => o.stripe && i % 3 == 0 && y < 1.4 ? o.stripe : o.bicolore && y > 1.22 ? o.bicolore : top;
   { const T = []; let i = 0; for (let y = .93; y < 1.455; y += .0165, i++) for (const q of [y, y + .0165]) { const [a, b] = at(q), g = gonfle(q); T.push([0, q, 0, a * f * g, b * f * g, col(y, i), 0, S, clamp((y - .95) / .12, 0, 1)]); } loft(T, 20); }
   const surf = (x, y, e = 0) => { const [a, b] = at(y), g = gonfle(y), t = clamp(x / (a * f * g), -.95, .95); return b * f * g * Math.sqrt(1 - t * t) + e + (o.coat ? .016 : 0); }; // avant du buste
-  const ruban = (pts, col, r = .0135) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q))), 22, r, 7), col, S), bretelle = (s, x, bas, col, r) => ruban([...[bas, 1.2, 1.29, 1.355].map((y) => [s * x, y, surf(x, y, .004)]), [s * x * .96, 1.41, .062], [s * x * .92, 1.432, 0], [s * x * .96, 1.39, -.07], [s * x, 1.3, -.135 * f], [s * x, 1.15, -.125 * f]], col, r);
+  const ruban = (pts, col, r = .0135) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q))), D(22, 8), r, D(7, 4)), col, S), bretelle = (s, x, bas, col, r) => ruban([...[bas, 1.2, 1.29, 1.355].map((y) => [s * x, y, surf(x, y, .004)]), [s * x * .96, 1.41, .062], [s * x * .92, 1.432, 0], [s * x * .96, 1.39, -.07], [s * x, 1.3, -.135 * f], [s * x, 1.15, -.125 * f]], col, r);
   const belt = o.belt || '#4a3328'; loft([[0, .82, 0, .1, .1, pt, 0], [0, .86, 0, .15 * f, .118 * f, pt, 0], [0, .955, 0, .16 * f, .12 * f, pt, 0], [0, .956, 0, .163 * f, .122 * f, belt, 0], [0, .985, 0, .158 * f, .118 * f, belt, 0], [0, .986, 0, .14 * f, .1 * f, top, 0]], 18);
   if (o.pois) for (let i = 0; i < 26; i++) { const y = 1.02 + (i * .618 % 1) * .33, a = i * 2.4, [rx, rz] = at(y); add(sph(.0145, Math.cos(a) * rx * f, y, Math.sin(a) * rz * f, .7, 1, .7, 8), o.pois, S); }
   if (o.jupe) { const b = o.jupeL || .5, k = o.coat ? .19 : o.jupeL < .4 ? .235 : .225; souple(loft([[0, b, 0, k * f, k * .9 * f, mel(o.jupe, '#ffffff', .22), 0], [0, b + .035, 0, k * f, k * .88 * f, mel(o.jupe, '#ffffff', .22), 0], [0, b + .036, 0, k * f, k * .88 * f, o.jupe, 0], [0, (b + .95) / 2, 0, (o.coat ? .17 : .2) * f, (o.coat ? .14 : .165) * f, o.jupe, 0], [0, .92, 0, .178 * f, .137 * f, o.jupe, 0], [0, 1, 0, .17 * f, .13 * f, o.jupe, 0], [0, 1.004, 0, .14 * f, .1 * f, o.jupe, 0]], 26), b); }
@@ -68,7 +69,7 @@ function body(o) {
   }
 
   // ---------- tête ronde, joues pleines, grands yeux ----------
-  const Y = HC, rouge = mel(sk, '#ff5a62', .34), cil = mel(hair, '#24121a', .75), sb = mel(hair, '#24121a', .25), arc = (R, r, a, b, x, y, z, sx = 1, sy = 1) => new THREE.TorusGeometry(R, r, 8, 16, b - a).rotateZ(a).scale(sx, sy, 1).translate(x, y, z), demi = (r, a, x, y, z, sy = 1) => new THREE.CircleGeometry(r, 20, a, PI).scale(1, sy, 1).translate(x, y, z);
+  const Y = HC, rouge = mel(sk, '#ff5a62', .34), cil = mel(hair, '#24121a', .75), sb = mel(hair, '#24121a', .25), arc = (R, r, a, b, x, y, z, sx = 1, sy = 1) => new THREE.TorusGeometry(R, r, D(8), D(16, 7), b - a).rotateZ(a).scale(sx, sy, 1).translate(x, y, z), demi = (r, a, x, y, z, sy = 1) => new THREE.CircleGeometry(r, 20, a, PI).scale(1, sy, 1).translate(x, y, z);
   loft([[0, 1.42, -.005, .052, .052, sk, S], [0, 1.47, 0, .034, .036, sk, S, H, .5], [0, 1.53, 0, .034, .036, sk, H]], 14);
   add(sph(.104, 0, Y + .006, 0, 1.04, 1, .98, 30), sk, H); add(sph(.082, 0, Y - .042, .012, 1.16, .78, 1, 26), sk, H); const nz = o.nez || 1; add(sph(.0145 * nz, 0, Y - .014, .1075, 1.15, .95, .9 * nz, 14), mel(sk, '#ff6a5a', .22), H);
   for (const s of [1, -1]) {
@@ -85,7 +86,7 @@ function body(o) {
   add(sph(.0125, .09, Y + .025, .072, 1, 1.2, .8, 12), '#8fdcff', B.goutte); add(new THREE.ConeGeometry(.0095, .022, 12).translate(.09, Y + .046, .072), '#8fdcff', B.goutte);
 
   // ---------- cheveux, chapeaux, accessoires ----------
-  const calotte = (r, c, th, tilt, y, z = -.012) => add(new THREE.SphereGeometry(r, 26, 14, 0, PI * 2, 0, th).rotateX(-tilt).scale(1.05, 1, 1).translate(0, y, z), c, H), st = o.style, chap = o.hat || o.foulard;
+  const calotte = (r, c, th, tilt, y, z = -.012) => add(new THREE.SphereGeometry(r, D(26), D(14), 0, PI * 2, 0, th).rotateX(-tilt).scale(1.05, 1, 1).translate(0, y, z), c, H), st = o.style, chap = o.hat || o.foulard;
   if (st != 'bald' && !o.foulard) {
     if (st == 'frise') { calotte(.114, hair, 1.72, .55, Y + .02); for (let i = 0; i < 34; i++) { const u = 1 - i / 33 * 1.25, a = i * 2.4, q = Math.sqrt(Math.max(0, 1 - u * u)), z = Math.sin(a) * q; if (z > .55 && u < .62 || o.hat && u > .45) continue; add(sph(.038 + (i % 3) * .004, Math.cos(a) * q * .115, Y + .035 + u * .105, z * .108 - .016, 1, 1, 1, 10), hair, H); } }
     else {
@@ -148,9 +149,11 @@ const skinMat = toon({ vertexColors: true, roughness: .78, side: 2 });
 export class Person {
   constructor(o, scene) {
     this.o = o; this.b = BP.map((p, i) => { const b = new THREE.Bone, q = PAR[i] < 0 ? [0, 0, 0] : BP[PAR[i]]; b.position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]); return b; }); PAR.forEach((p, i) => p >= 0 && this.b[p].add(this.b[i]));
-    this.m = new THREE.SkinnedMesh(body(o), skinMat); this.m.add(this.b[0]); this.m.updateMatrixWorld(true); this.m.bind(new THREE.Skeleton(this.b)); this.b[2].scale.setScalar(o.tete || 1.95); this.m.castShadow = true; this.m.frustumCulled = false; this.m.scale.setScalar(o.scale || 1); scene.add(this.m);
+    this.m = new THREE.SkinnedMesh(body(o, true), skinMat); this.m.add(this.b[0]); this.m.updateMatrixWorld(true); this.m.bind(new THREE.Skeleton(this.b)); this.b[2].scale.setScalar(o.tete || 1.95); this.m.castShadow = true; this.m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .8, 0), 1.7); this.m.scale.setScalar(o.scale || 1); scene.add(this.m); this.fin = false;
     Object.assign(this, { x: 0, y: 0, z: 0, yaw: 0, v: 0, mode: 'walk', t: Math.random() * 40, ph: Math.random() * 6, cl: 1 + Math.random() * 4, d: { ...N0, ...DEM[o.dem] }, hum: o.hum || 'neutre', emo: null, et: 0, geste: null, gt: 0, vise: null, im: 0 }); this.r0 = { x: this.b[B.regard].position.x, y: this.b[B.regard].position.y }; this.s0 = this.b[B.sourcilL].position.y; for (const k of ['moue', 'rond', 'goutte', 'joue', 'paupiere']) this.b[B[k]].scale.setScalar(.001);
   }
+  // netteté selon la distance à l'œil
+  net(d) { const Q = niveau(), n = d < Q.gens; if (n != this.fin) { this.fin = n; this.m.geometry = body(this.o, !n); } this.m.castShadow = d < Q.champ * .7; this.m.layers.mask = d < Math.max(70, Q.relief * 1.2) ? 1 : 0; }
   get allure() { return this.d.v; }
   // émotion passagère, avec un geste éventuel, pendant « s » secondes
   sent(e, s = 2, geste = null) { this.emo = e; this.et = s; this.geste = geste; this.gt = geste ? s : 0; }
