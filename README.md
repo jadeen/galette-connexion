@@ -28,7 +28,14 @@ npm start
 Le jeu est alors sur http://localhost:5188/galette-connexion.html. Chaque envoi sur `main` le redéploie sur GitHub Pages.
 
 - `src/city.js` : construction de la ville
-- `src/actors.js` : personnages et véhicules
+- `src/places.js` : monuments et halles
+- `src/bays.js` : dessin de chaque travée de façade, partagé par les textures (vue de loin) et le relief (vue de près)
+- `src/relief.js` : volumes des façades autour du joueur (encadrements, volets, colombages, balcons, auvents)
+- `src/film.js` : image finale façon film d'animation (ombres de contact, halo, flou, étalonnage)
+- `src/people.js` : personnages (visages et émotions, mains, garde-robe, démarches)
+- `src/geo.js` : boîtes aux arêtes arrondies
+- `src/chezy.js` : boulevard de Chézy et rue de Dinan, dessinés d'après les photos de rue de [Panoramax](https://panoramax.fr)
+- `src/actors.js` : véhicules
 - `src/story.js` : mission et dialogues
 - `src/main.js` : boucle de jeu
 - `tools/map.mjs` : conversion d'un export OpenStreetMap (`data/osm.json`, non inclus) en `data/map.json`

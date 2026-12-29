@@ -2,10 +2,11 @@
 // Les façades sont décrites de gauche à droite, vues de la rue ; x va vers l'est, z vers le sud.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { mk, tex, rng } from './textures.js';
+import { mk, tex, rng, toon } from './textures.js';
+import { rbox } from './geo.js';
 
 const V2 = (p) => new THREE.Vector2(p[0], p[1]);
-const col = (h, k = 1) => { const c = new THREE.Color(h); return [c.r * k, c.g * k, c.b * k]; };
+export const col = (h, k = 1) => { const c = new THREE.Color(h); return [c.r * k, c.g * k, c.b * k]; };
 const W = [1, 1, 1], TUF = col('#efe4cd'), GRA = col('#ffffff'), FER = col('#7d9a98'), NOIR = col('#1b1e22'), PIERRE = col('#e2d3b4');
 
 // H : hauteur des murs ; rise : hauteur du toit (null = toit fait à la main) ; dorm : largeur des lucarnes
@@ -13,20 +14,20 @@ const CUSTOM = [
   { re: /Hôtel-de-Ville de R/, H: 15.2, rise: 6.5, dorm: 1.1 }, { re: /Opéra de R/, H: 13.4, rise: 4.2, dorm: 1.2 }, { re: /Parlement de Bretagne$/, only: 'grand', H: 15.2, rise: null },
   { re: /^Halles Martenot/, H: 6, rise: null, open: true }, { re: /Hôtel du Molant/, H: 9.2, rise: 7, dorm: 1.7 },
 ];
-export const customOf = (b) => b.n && CUSTOM.find((c) => c.re.test(b.n) && (!c.only || c.only == b.k));
+export const customOf = (b) => b.cu || b.n && CUSTOM.find((c) => c.re.test(b.n) && (!c.only || c.only == b.k));
 
-class Path {
+export class Path {
   constructor(p) { this.p = p; this.c = [0]; for (let i = 1; i < p.length; i++) this.c.push(this.c[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); this.L = this.c.at(-1); }
   at(s) { let i = 1; while (i < this.p.length - 1 && this.c[i] < s) i++; const a = this.p[i - 1], b = this.p[i], t = (s - this.c[i - 1]) / (this.c[i] - this.c[i - 1]); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
   frame(s, e = .3) { const a = this.at(Math.max(0, s - e)), b = this.at(Math.min(this.L, s + e)), l = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; return { o: this.at(s), t, n: [-t[1], t[0]] }; }
 }
 // coupe un contour fermé en façades, aux angles de plus de 25°
-function paths(ring) {
+export function paths(ring) {
   const n = ring.length, d = (i) => { const a = ring[i % n], b = ring[(i + 1) % n]; return Math.atan2(b[1] - a[1], b[0] - a[0]); }, brk = []; for (let i = 0; i < n; i++) { const q = d(i) - d(i + n - 1); if (Math.abs(Math.atan2(Math.sin(q), Math.cos(q))) > .43) brk.push(i); }
   return brk.map((s, k) => { const e = brk[(k + 1) % brk.length] + (k + 1 == brk.length ? n : 0), o = []; for (let i = s; i <= e; i++) o.push(ring[i % n]); return new Path(o); });
 }
 // décale un contour fermé vers l'extérieur
-const off = (r, d) => r.map((p, i) => { const n = r.length, a = r[(i + n - 1) % n], b = r[(i + 1) % n], l1 = Math.hypot(p[0] - a[0], p[1] - a[1]), l2 = Math.hypot(b[0] - p[0], b[1] - p[1]), n1 = [-(p[1] - a[1]) / l1, (p[0] - a[0]) / l1], n2 = [-(b[1] - p[1]) / l2, (b[0] - p[0]) / l2], k = Math.max(.4, 1 + n1[0] * n2[0] + n1[1] * n2[1]); return [p[0] + (n1[0] + n2[0]) / k * d, p[1] + (n1[1] + n2[1]) / k * d]; });
+export const off = (r, d) => r.map((p, i) => { const n = r.length, a = r[(i + n - 1) % n], b = r[(i + 1) % n], l1 = Math.hypot(p[0] - a[0], p[1] - a[1]), l2 = Math.hypot(b[0] - p[0], b[1] - p[1]), n1 = [-(p[1] - a[1]) / l1, (p[0] - a[0]) / l1], n2 = [-(b[1] - p[1]) / l2, (b[0] - p[0]) / l2], k = Math.max(.4, 1 + n1[0] * n2[0] + n1[1] * n2[1]); return [p[0] + (n1[0] + n2[0]) / k * d, p[1] + (n1[1] + n2[1]) / k * d]; });
 const rect = (x0, z0, x1, z1) => [[x0, z1], [x1, z1], [x1, z0], [x0, z0]];
 
 // contour d'une ouverture (r : flèche de l'arc) et le même élargi de b
@@ -35,22 +36,25 @@ function contour(w, h, y, r, b = 0) {
   const R = (x * x + r * r) / (2 * r), cy = y + h - R, a0 = Math.atan2(y + h - r - cy, x), n = 10; for (let i = 0; i <= n; i++) { const a = a0 + (Math.PI - 2 * a0) * i / n; o.push([Math.cos(a) * (R + b), cy + Math.sin(a) * (R + b)]); } return o;
 }
 
-class Kit {
+export class Kit {
   constructor(city, cx, cz) { this.c = city; this.cx = cx; this.cz = cz; this.R = rng(cx * 31 + cz | 0); }
   // triangles orientés selon la normale N
   tris(m, P, I, N, UV, c) { const B = this.c.buf(this.cx, this.cz, m), s = P.map((p, i) => B.v(p[0], p[1], p[2], N[0], N[1], N[2], UV[i][0], UV[i][1], c)); for (const [i, j, k] of I) { const a = P[i], b = P[j], d = P[k], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]], q = (u[1] * v[2] - u[2] * v[1]) * N[0] + (u[2] * v[0] - u[0] * v[2]) * N[1] + (u[0] * v[1] - u[1] * v[0]) * N[2]; B.i.push(s[i], s[q < 0 ? k : j], s[q < 0 ? j : k]); } }
   quad(m, P, N, UV, c) { this.tris(m, P, [[0, 1, 2], [0, 2, 3]], N, UV, c); }
   put(m, g, c = W) { this.c.geo(this.cx, this.cz, m, g, c); }
   // boîte posée contre un mur : w le long du mur, d en saillie
-  box(f, w, h, d, u, y, o, m, c) { const g = new THREE.BoxGeometry(w, h, d); g.rotateY(Math.atan2(f.n[0], f.n[1])); g.translate(f.o[0] + f.t[0] * u + f.n[0] * o, y + h / 2, f.o[1] + f.t[1] * u + f.n[1] * o); this.put(m, g, c); }
+  box(f, w, h, d, u, y, o, m, c) { const g = rbox(w, h, d); g.rotateY(Math.atan2(f.n[0], f.n[1])); g.translate(f.o[0] + f.t[0] * u + f.n[0] * o, y + h / 2, f.o[1] + f.t[1] * u + f.n[1] * o); this.put(m, g, c); }
   cyl(x, z, r0, r1, y, h, m, c, seg = 12) { this.put(m, new THREE.CylinderGeometry(r1, r0, h, seg).translate(x, y + h / 2, z), c); }
   column(x, z, r, y, h, c = TUF, m = 'uni') { this.cyl(x, z, r, r * .85, y + r * .6, h - r * 1.4, m, c, 14); this.cyl(x, z, r * 1.35, r * 1.2, y, r * .6, m, c, 14); this.cyl(x, z, r * .9, r * 1.35, y + h - r * .8, r * .8, m, c, 14); }
   // panneau de mur entre deux points, avec ouverture éventuelle
   panel(P, s0, s1, y, h, m, c, op) {
     if (s1 - s0 < .02) return; const a = P.at(s0), b = P.at(s1), w = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / w, (b[1] - a[1]) / w], n = [-t[1], t[0]], N = [n[0], 0, n[1]], mx = w / 2, at = (u, v, d = 0) => [a[0] + t[0] * (u + mx) + n[0] * d, v, a[1] + t[1] * (u + mx) + n[1] * d], uv = (q) => [(s0 + q[0] + mx) / 4, q[1] / 4], out = [[-mx, y], [mx, y], [mx, y + h], [-mx, y + h]];
-    if (!op) return this.quad(m, out.map((q) => at(...q)), N, out.map(uv), c);
+    if (!op) {
+      if (/granit|tuf|schiste/.test(m) && h > .9) { const rough = m == 'schiste', k = Math.min(60, w * h / (rough ? 1.1 : 3.2) | 0), g = { o: [a[0], a[1]], t, n }; for (let i = 0; i < k; i++) { const bw = rough ? .3 + this.R() * .35 : .74, bh = rough ? .2 : .29; if (w < bw + .1) break; const u = bw / 2 + this.R() * (w - bw), v = y + .1 + Math.floor(this.R() * (h - bh - .1) / (rough ? .25 : 1 / 3)) * (rough ? .25 : 1 / 3); this.box(g, bw, bh, .14, u, v, rough ? .03 : .005, rough ? 'uni' : m, rough ? col(['#b98a72', '#96697a', '#c79a78', '#a27f8a'][this.R() * 4 | 0]) : c.map((q) => q * (.92 + this.R() * .16))); } }
+      return this.quad(m, out.map((q) => at(...q)), N, out.map(uv), c);
+    }
     const C = contour(op.w, op.h, y + op.y, op.r || 0), all = [...out, ...C]; this.tris(m, all.map((q) => at(...q)), THREE.ShapeUtils.triangulateShape(out.map(V2), [C.map(V2)]), N, all.map(uv), c);
-    const dp = op.d ?? .34, fr = op.f ?? .22, fo = .08, F = contour(op.w, op.h, y + op.y, op.r || 0, fr), fm = op.fm || 'uni', fc = op.fc || PIERRE; // vitrage, embrasure, encadrement
+    const dp = op.d ?? .42, fr = op.f ?? .22, fo = .17, F = contour(op.w, op.h, y + op.y, op.r || 0, fr), fm = op.fm || 'uni', fc = op.fc || PIERRE; // vitrage, embrasure, encadrement
     const y0 = y + op.y; this.tris(op.g || (this.R() < .45 ? 'vitre0' : 'vitre1'), C.map((q) => at(q[0], q[1], -dp)), THREE.ShapeUtils.triangulateShape(C.map(V2), []), N, C.map((q) => op.g == 'uni' || op.g == 'tuf' ? uv(q) : [q[0] / op.w + .5, (q[1] - y0) / op.h]), op.gc || W);
     for (let i = 0; i < C.length; i++) { const j = (i + 1) % C.length, p = C[i], q = C[j], e = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nu = -(q[1] - p[1]) / e, nv = (q[0] - p[0]) / e, M = [t[0] * nu, nv, t[1] * nu], M2 = M.map((v) => -v); this.quad(fm, [at(p[0], p[1], fo), at(q[0], q[1], fo), at(q[0], q[1], -dp), at(p[0], p[1], -dp)], M, [[0, 0], [e / 4, 0], [e / 4, .1], [0, .1]], fc.map((v) => v * .8)); if (!i) continue; const P0 = F[i], Q0 = F[j]; this.quad(fm, [at(...p, fo), at(...q, fo), at(...Q0, fo), at(...P0, fo)], N, [p, q, Q0, P0].map(uv), fc); this.quad(fm, [at(...P0, fo), at(...Q0, fo), at(...Q0, 0), at(...P0, 0)], M2, [[0, 0], [e / 4, 0], [e / 4, .1], [0, .1]], fc); }
     const f = { o: [a[0] + t[0] * mx, a[1] + t[1] * mx], t, n }; if (op.sill !== 0 && op.y > .3) this.box(f, op.w + fr * 2 + .2, .16, .36, 0, y0 - .16, .1, fm, fc); if (op.r && op.key) this.box(f, .36, .6, .28, 0, y0 + op.h - .1, .1, fm, fc);
@@ -69,7 +73,7 @@ class Kit {
   slope(A, ya, B, yb, m, c = W, k = 4, under = false) { const n = A.length; for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = A[i], b = A[j], p = B[i], q = B[j], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, t = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], nx = -t[1], nz = t[0], run = (a[0] - p[0]) * nx + (a[1] - p[1]) * nz, dy = yb - ya, s = Math.hypot(run, dy) || 1, N = [nx * dy / s, Math.abs(run) / s, nz * dy / s].map((v) => under ? -v : v), u = (x) => ((x[0] - a[0]) * t[0] + (x[1] - a[1]) * t[1]) / k; this.quad(m, [[a[0], ya, a[1]], [b[0], ya, b[1]], [q[0], yb, q[1]], [p[0], yb, p[1]]], N, [[u(a), 0], [u(b), 0], [u(q), s / k], [u(p), s / k]], c); } }
   cap(r, y, m, hole = [], c = W, up = 1) { const all = [...r, ...hole.flat()]; this.tris(m, all.map((p) => [p[0], y, p[1]]), THREE.ShapeUtils.triangulateShape(r.map(V2), hole.map((h) => h.map(V2))), [0, up, 0], all.map((p) => [p[0] / 4, p[1] / 4]), c); }
   // poutre entre deux points de l'espace
-  beam(a, b, w, h, c, m = 'uni') { const A = new THREE.Vector3(...a), D = new THREE.Vector3(...b).sub(A), o = new THREE.Object3D(); o.position.copy(A).addScaledVector(D, .5); o.lookAt(new THREE.Vector3(...b)); o.updateMatrix(); this.put(m, new THREE.BoxGeometry(w, h, D.length()).applyMatrix4(o.matrix), c); }
+  beam(a, b, w, h, c, m = 'uni') { const A = new THREE.Vector3(...a), D = new THREE.Vector3(...b).sub(A), o = new THREE.Object3D(); o.position.copy(A).addScaledVector(D, .5); o.lookAt(new THREE.Vector3(...b)); o.updateMatrix(); this.put(m, rbox(w, h, D.length()).applyMatrix4(o.matrix), c); }
   balustrade(a, b, y, c = PIERRE, ph = 0) { // garde-corps de pierre à balustres
     const P = new Path([a, b]), L = P.L, f = P.frame(L / 2), bay = Math.max(1, Math.round(L / 3.6)); if (ph) this.box(f, L, ph, .5, 0, y, 0, 'granit', GRA); y += ph; this.box(f, L, .16, .42, 0, y, 0, 'uni', c); this.box(f, L, .16, .46, 0, y + .84, 0, 'uni', c);
     for (let i = 0; i <= bay; i++) this.box(f, .5, 1.04, .5, -L / 2 + i * L / bay, y, 0, 'uni', c); const g = new THREE.LatheGeometry([[.06, 0], [.12, .2], [.05, .52], [.09, .68]].map(V2), 5); for (let i = 0; i < bay; i++) for (let k = 1, n = Math.round(L / bay / .42); k < n; k++) { const q = P.at((i + k / n) * L / bay); this.put('uni', g.clone().translate(q[0], y + .16, q[1]), c); }
@@ -106,7 +110,7 @@ function mairie(city) {
   const ouv = (r, a, w, h, y, m, c, b) => { const F = { n: [Math.sin(a), Math.cos(a)], t: [Math.cos(a), -Math.sin(a)] }, g = (B, o, mm, cc) => { const C = contour(w, h, y, w / 2 - .01, B); K.tris(mm, C.map((q) => [X + F.n[0] * (r + o) + F.t[0] * q[0], q[1], Z + F.n[1] * (r + o) + F.t[1] * q[0]]), THREE.ShapeUtils.triangulateShape(C.map(V2), []), [F.n[0], 0, F.n[1]], C.map((q) => [q[0] / w + .5, (q[1] - y) / h]), cc); }; if (b) g(b, .02, 'uni', c); g(0, .06, m, m == 'uni' ? NOIR : W); };
   for (let i = 0; i < 4; i++) { const a = i * H2; ouv(4, a, 2.1, 5.9, 18, 'uni', PIERRE, .3); for (const s of [-1, 1]) for (const d of [.5, .72]) { const q = a + s * d; K.column(X + Math.sin(q) * 4.1, Z + Math.cos(q) * 4.1, .24, 17.8, 6.5); } }
   const c = mk(256, 256), g = c.getContext('2d'); g.fillStyle = '#c9a552'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#33567f'; g.beginPath(); g.arc(128, 128, 116, 0, 7); g.fill(); g.strokeStyle = '#f0e2b4'; g.lineWidth = 4; g.beginPath(); g.arc(128, 128, 82, 0, 7); g.stroke(); g.fillStyle = '#f6e9bd'; g.font = '700 25px Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((t, i) => { g.save(); g.translate(128, 128); g.rotate(i * Math.PI / 6); g.fillText(t, 0, -98); g.restore(); }); g.lineWidth = 9; g.lineCap = 'round'; g.strokeStyle = '#f6e9bd'; g.beginPath(); g.moveTo(128, 128); g.lineTo(90, 100); g.moveTo(128, 128); g.lineTo(148, 58); g.stroke();
-  const cm = new THREE.MeshStandardMaterial({ map: tex(c), emissiveMap: tex(c), emissive: 0xffffff, emissiveIntensity: 0, roughness: .6 }); city.M.clock = cm; for (let i = 0; i < 4; i++) { const a = i * H2; K.put('uni', new THREE.CylinderGeometry(1.5, 1.5, .5, 28).rotateX(H2).translate(0, 21.9, 4).rotateY(a).translate(X, 0, Z), PIERRE); const m = new THREE.Mesh(new THREE.CircleGeometry(1.32, 32), cm); m.position.set(X + Math.sin(a) * 4.27, 21.9, Z + Math.cos(a) * 4.27); m.rotation.y = a; city.group.add(m); }
+  const cm = toon({ map: tex(c), emissiveMap: tex(c), emissive: 0xffffff, emissiveIntensity: 0, roughness: .6 }); city.M.clock = cm; for (let i = 0; i < 4; i++) { const a = i * H2; K.put('uni', new THREE.CylinderGeometry(1.5, 1.5, .5, 28).rotateX(H2).translate(0, 21.9, 4).rotateY(a).translate(X, 0, Z), PIERRE); const m = new THREE.Mesh(new THREE.CircleGeometry(1.32, 32), cm); m.position.set(X + Math.sin(a) * 4.27, 21.9, Z + Math.cos(a) * 4.27); m.rotation.y = a; city.group.add(m); }
   K.lathe('slate', X, Z, [[3.7, 25.6], [3.5, 26.2], [3, 26.9], [2.95, 31], [3.5, 31.3], [3.5, 31.6], [3.1, 32.2], [3, 32.8], [2.5, 34], [1.6, 34.9], [1, 35.2]], col('#e4eaf2'), 24); for (let i = 0; i < 8; i++) ouv(2.97, i * Math.PI / 4, 1.15, 3, 27.4, 'uni', col('#5a6672'), .14);
   K.lathe('slate', X, Z, [[1, 35.1], [1, 35.5], [.75, 35.7], [.75, 36.6], [1.15, 36.8], [1.1, 37.2], [.45, 38], [.2, 38.5]], W, 12); K.lathe('or', X, Z, [[.2, 38.4], [.3, 38.7], [.08, 39], [.05, 42], [0, 42.1]], W, 8); K.put('or', new THREE.SphereGeometry(.28, 12, 8).translate(X, 40.2, Z));
 }
@@ -192,20 +196,20 @@ function marcheCouvert(city, S, bx) {
     for (const v of [-1, 0, 1]) for (let u = -h.L + 6; u <= h.L - 5; u += (h.L * 2 - 12) / 4) { const p = at(u, v * (h.W - 5.6)); lampes.push([p[0], v ? 4.4 : 5.4, p[1], 0, 1]); }
   }
   city.inst(mergeGeometries([bx(2.9, .06, 1.15, 0, .82, .22), bx(2.9, .8, .04, 0, .41, .78), bx(.04, .8, 1, -1.43, .41, .22), bx(.04, .8, 1, 1.43, .41, .22)]), S(0xb89468), all); city.inst(mergeGeometries([-1.4, 1.4].map((x) => new THREE.CylinderGeometry(.025, .025, 2.55, 5).translate(x, 1.27, -.3))), S(0x3b4745, { metalness: .5 }), all);
-  etals().forEach(([g, c, o], i) => { if (!by[i].length) return; city.inst(g, S(c, o), by[i]); city.inst(mergeGeometries([bx(2.96, .3, .03, 0, .72, .82), bx(2.96, .02, .3, 0, .86, .68), ...Array.from({ length: 8 }, (_, a) => new THREE.CylinderGeometry(.18, .18, .03, 12).rotateX(H2).translate(-1.3 + a * .371, .57, .82))]), S(METIERS[i][1], { roughness: .95 }), by[i]); if (METIERS[i][0] == 'FLEURS') city.inst(mergeGeometries(Array.from({ length: 24 }, (_, a) => new THREE.CylinderGeometry(.09, .06, .24, 7).translate(-1.25 + 2.5 * ((a >> 2) + .5) / 6, .98, -.12 + .7 * (a % 4 + .5) / 4))), S(0x4d7a3d), by[i]); const cv = mk(512, 96), x = cv.getContext('2d'); x.fillStyle = METIERS[i][1]; x.fillRect(0, 0, 512, 96); const clair = /^#(e|f)/.test(METIERS[i][1]); x.fillStyle = x.strokeStyle = clair ? '#3a2c1e' : '#fdf3da'; x.lineWidth = 4; x.strokeRect(8, 8, 496, 80); x.font = '700 58px Georgia,serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(METIERS[i][0], 256, 51, 460); const t = tex(cv); city.inst(mergeGeometries([new THREE.PlaneGeometry(2.7, .5).translate(0, 2.35, -.27), new THREE.PlaneGeometry(2.7, .5).rotateY(Math.PI).translate(0, 2.35, -.33)]), new THREE.MeshStandardMaterial({ map: t, roughness: .8 }), by[i], false); });
+  etals().forEach(([g, c, o], i) => { if (!by[i].length) return; city.inst(g, S(c, o), by[i]); city.inst(mergeGeometries([bx(2.96, .3, .03, 0, .72, .82), bx(2.96, .02, .3, 0, .86, .68), ...Array.from({ length: 8 }, (_, a) => new THREE.CylinderGeometry(.18, .18, .03, 12).rotateX(H2).translate(-1.3 + a * .371, .57, .82))]), S(METIERS[i][1], { roughness: .95 }), by[i]); if (METIERS[i][0] == 'FLEURS') city.inst(mergeGeometries(Array.from({ length: 24 }, (_, a) => new THREE.CylinderGeometry(.09, .06, .24, 7).translate(-1.25 + 2.5 * ((a >> 2) + .5) / 6, .98, -.12 + .7 * (a % 4 + .5) / 4))), S(0x4d7a3d), by[i]); const cv = mk(512, 96), x = cv.getContext('2d'); x.fillStyle = METIERS[i][1]; x.fillRect(0, 0, 512, 96); const clair = /^#(e|f)/.test(METIERS[i][1]); x.fillStyle = x.strokeStyle = clair ? '#3a2c1e' : '#fdf3da'; x.lineWidth = 4; x.strokeRect(8, 8, 496, 80); x.font = '700 58px Georgia,serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(METIERS[i][0], 256, 51, 460); const t = tex(cv); city.inst(mergeGeometries([new THREE.PlaneGeometry(2.7, .5).translate(0, 2.35, -.27), new THREE.PlaneGeometry(2.7, .5).rotateY(Math.PI).translate(0, 2.35, -.33)]), toon({ map: t, roughness: .8 }), by[i], false); });
   city.inst(mergeGeometries([new THREE.CylinderGeometry(.06, .34, .24, 14, 1, true).translate(0, .12, 0), new THREE.CylinderGeometry(.012, .012, 1.6, 4).translate(0, 1, 0)]), S(0x24413b, { side: 2, metalness: .4 }), lampes, false); city.inst(new THREE.SphereGeometry(.11, 10, 8), city.M.lamp, lampes, false); return lampes;
 }
 
 // marché du samedi autour des halles et lampadaires à deux lanternes sur les places
 export function placesLife(city) {
-  const R = rng(1622), S = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .8, ...o }), bx = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+  const R = rng(1622), S = (c, o = {}) => toon({ color: c, roughness: .8, ...o }), bx = (w, h, d, x, y, z) => rbox(w, h, d).translate(x, y, z);
   const ok = (x, z, r, rd) => { const o = { x, z }; return !city.inBuilding(x, z) && !city.onRoad(x, z, rd) && !city.push(o, r); };
   const st = [], cs = ['#b5352e', '#2f6b4a', '#2b5b8c', '#d99a2b'], by = cs.map(() => []);
   for (const b of city.D.b) if (/^Halles Martenot/.test(b.n || '')) for (const d of [5.2, 10.6, 16]) for (const P of paths(off(b.r.slice().reverse(), d))) for (let s = 3; s < P.L - 3; s += 4.2) { const f = P.frame(s), [x, z] = f.o; if (Math.abs(s - P.L / 2) < 4.2 || hallAt(city, x, z) || Math.hypot(x + 316, z + 158) < 17 || st.length > 44 || st.some((q) => Math.hypot(q[0] - x, q[2] - z) < 3.9) || !ok(x, z, 1.7, 2.3)) continue; const l = [x, 0, z, Math.atan2(f.n[0], f.n[1]), 1]; st.push(l); by[R() * 4 | 0].push(l); }
   for (const l of st) for (const u of [-.9, .9]) city.addCirc(l[0] + Math.cos(l[3]) * u, l[2] - Math.sin(l[3]) * u, .75);
   if (st.length) {
     const poles = [[-1.5, -1], [1.5, -1], [-1.5, 1], [1.5, 1]].map(([x, z]) => new THREE.CylinderGeometry(.03, .03, 2.3, 5).translate(x, 1.15, z)); city.inst(mergeGeometries(poles), S(0xc9ccce, { metalness: .5, roughness: .4 }), st); city.inst(mergeGeometries([bx(2.9, .06, 1.1, 0, .82, .25), bx(2.9, .75, .03, 0, .42, .78)]), S(0xd9cdb2), st);
-    by.forEach((l, i) => { if (!l.length) return; const c = mk(256, 32), g = c.getContext('2d'); for (let k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#f4eedd' : cs[i]; g.fillRect(k * 32, 0, 32, 32); } const roof = mergeGeometries([new THREE.PlaneGeometry(3.4, 1.5).rotateX(-H2 + .3).translate(0, 2.45, .68), new THREE.PlaneGeometry(3.4, 1.5).rotateX(-H2 - .3).translate(0, 2.45, -.68), new THREE.PlaneGeometry(3.4, .3).translate(0, 2.1, 1.4), new THREE.PlaneGeometry(3.4, .3).rotateY(Math.PI).translate(0, 2.1, -1.4)]); city.inst(roof, new THREE.MeshStandardMaterial({ map: tex(c), side: 2, roughness: .9 }), l); });
+    by.forEach((l, i) => { if (!l.length) return; const c = mk(256, 32), g = c.getContext('2d'); for (let k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#f4eedd' : cs[i]; g.fillRect(k * 32, 0, 32, 32); } const roof = mergeGeometries([new THREE.PlaneGeometry(3.4, 1.5).rotateX(-H2 + .3).translate(0, 2.45, .68), new THREE.PlaneGeometry(3.4, 1.5).rotateX(-H2 - .3).translate(0, 2.45, -.68), new THREE.PlaneGeometry(3.4, .3).translate(0, 2.1, 1.4), new THREE.PlaneGeometry(3.4, .3).rotateY(Math.PI).translate(0, 2.1, -1.4)]); city.inst(roof, toon({ map: tex(c), side: 2, roughness: .9 }), l); });
     const goods = [0xc8402f, 0xe08a2c, 0x5f8f3a, 0xe3c65a, 0x7a4a7a].map((c, i) => [S(c), i]); for (const [m, i] of goods) { const g = []; for (let a = 0; a < 5; a++) for (let q = 0; q < 2; q++) g.push(new THREE.IcosahedronGeometry(.1, 0).translate(-1.16 + i * .56 + (a % 3) * .16, 1.02 + (a > 2 ? .1 : 0), .02 + q * .34 + (a > 2 ? .08 : 0))); city.inst(mergeGeometries(g), m, st); } city.inst(mergeGeometries([0, 1, 2, 3, 4].map((i) => bx(.52, .12, .75, -1.12 + i * .56, .91, .2))), S(0xa9834f), st);
   }
   const L = []; for (const [x, z] of [[24, 28], [24, -42], [44, 28], [44, -42], [70, 24], [70, -40], [136, -118], [188, -118], [149, -132], [176, -132], [-345, -152], [-325, -165], [-270, -196], [-300, -90], [-262, -122]]) { const o = city.free(x, z, .7); if (!ok(o.x, o.z, .6, 1) || city.lamps.some((q) => Math.hypot(q[0] - o.x, q[2] - o.z) < 6)) continue; L.push([o.x, 0, o.z, R() * 3, 1]); city.addCirc(o.x, o.z, .2); }
