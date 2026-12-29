@@ -8,12 +8,11 @@ const BLANC = col('#f6f1e8'), GRIS = col('#aab4bf'), SOMBRE = col('#3a3f4c'), RO
 const ST = { x: -2443, z: 425.5, u: [.936, -.3515], v: [.3515, .936] };
 const loc = (x, z) => [(x - ST.x) * ST.u[0] + (z - ST.z) * ST.u[1], (x - ST.x) * ST.v[0] + (z - ST.z) * ST.v[1]], glo = (a, b) => [ST.x + ST.u[0] * a + ST.v[0] * b, ST.z + ST.u[1] * a + ST.v[1] * b];
 
-export function prepareGare(city) {
-  for (const b of city.D.b) {
-    const c = [b.r.reduce((a, p) => a + p[0], 0) / b.r.length, b.r.reduce((a, p) => a + p[1], 0) / b.r.length];
-    if (b.n == 'Rennes' && Math.hypot(c[0] - 565, c[1] - 900) < 60) { b.cu = { H: 13, rise: null, gare: 1 }; b.n = 'Gare de Rennes'; continue; }
-    const [u, v] = loc(...c); if (Math.abs(u) < 98 && Math.abs(v) < 80 && (/^Tribune /.test(b.n || '') || b.o.length > 90 || Math.abs(u) < 88 && Math.abs(v) < 70)) b.cu = { open: true, nu: true, H: 0 };
-  }
+// au passage de chaque bâtiment : la gare est faite main, le stade remplace ses tribunes
+export function marque(b) {
+  const x = b.r.reduce((a, p) => a + p[0], 0) / b.r.length, z = b.r.reduce((a, p) => a + p[1], 0) / b.r.length;
+  if (b.n == 'Rennes' && Math.hypot(x - 565, z - 900) < 60) { b.cu = { H: 13, rise: null, gare: 1 }; b.n = 'Gare de Rennes'; return; }
+  const [u, v] = loc(x, z); if (Math.abs(u) < 98 && Math.abs(v) < 80 && (/^Tribune /.test(b.n || '') || b.o.length > 90 || Math.abs(u) < 88 && Math.abs(v) < 70)) b.cu = { open: true, nu: true, H: 0 };
 }
 
 const enseigne = (city, txt, fond, encre, w, h, f, y, o) => { const c = mk(1024, 1024 * h / w), g = c.getContext('2d'); if (fond) { g.fillStyle = fond; g.fillRect(0, 0, c.width, c.height); } g.fillStyle = encre; g.font = `900 ${c.height * .66}px Figtree,Arial,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 512, c.height * .54, 980); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), toon({ map: tex(c), transparent: !fond, roughness: .7 })); m.position.set(f.o[0] + f.n[0] * o, y, f.o[1] + f.n[1] * o); m.rotation.y = Math.atan2(f.n[0], f.n[1]); m.receiveShadow = true; city.mailles(m); };

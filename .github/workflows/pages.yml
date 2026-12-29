@@ -24,7 +24,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: mkdir -p site && cp galette-connexion.html site/index.html
+      - run: mkdir -p site/data && cp galette-connexion.html site/index.html && cp -r data/secteurs site/data/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
