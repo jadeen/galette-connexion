@@ -5,7 +5,7 @@ const VS = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);
 export class Film {
   constructor(R) {
     this.R = R; const HF = R.extensions.has('EXT_color_buffer_float') || R.extensions.has('EXT_color_buffer_half_float') ? THREE.HalfFloatType : THREE.UnsignedByteType, T = (o = {}) => new THREE.WebGLRenderTarget(4, 4, { type: HF, depthBuffer: false, ...o }), mat = (f, u, o = {}) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: VS, fragmentShader: 'varying vec2 u;' + f, uniforms: u, ...o }), V = (v) => ({ value: v });
-    this.rt = T({ depthBuffer: true, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }); this.ao = [0, 1].map(() => T({ type: THREE.UnsignedByteType })); this.dn = [0, 1, 2, 3, 4].map(() => T()); this.up = [0, 1, 2, 3].map(() => T());
+    this.rt = T({ depthBuffer: true, samples: 4, stencilBuffer: true, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedInt248Type, undefined, undefined, undefined, undefined, undefined, undefined, THREE.DepthStencilFormat) }); this.ao = [0, 1].map(() => T({ type: THREE.UnsignedByteType })); this.dn = [0, 1, 2, 3, 4].map(() => T()); this.up = [0, 1, 2, 3].map(() => T());
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.v = new THREE.Vector2; this.focus = 0; this.dof = 0; const nf = this.nf = V(new THREE.Vector2), tn = this.tn = V(new THREE.Vector2), tD = V(this.rt.depthTexture);
     this.mAO = mat(IZ + `uniform vec2 tn,px;
 vec3 P(vec2 p){float z=1./iz(p);return vec3((p*2.-1.)*tn*z,z);}

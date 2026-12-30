@@ -1,5 +1,6 @@
 // Chargement par quartiers : la ville est coupée en carrés de 256 m, construits petit à petit autour du joueur puis effacés au loin.
 // Les rues, l'eau et les parcs de toute la ville restent en mémoire. Les bâtiments arrivent par secteurs de 1024 m, téléchargés à l'avance.
+import { emprise } from './metro.js';
 import * as THREE from 'three';
 import { rng } from './textures.js';
 import { q as niveau } from './qualite.js';
@@ -67,9 +68,9 @@ export const Quartiers = (Base) => class extends Base {
   // place arbres, réverbères, tables et bancs une fois pour toutes
   poser(t) {
     if (t.pose || !this.dispo(t)) return; t.pose = 1; this.qs = t.q; const R = rng(Math.abs(t.k) * 7 + 77), libre = (x, z) => !this.inBuilding(x, z) && !this.inWater(x, z); t.T = []; t.A = [[], []]; t.tb = []; t.chs = []; t.um = [[], [], [], [], []]; t.bn = [];
-    for (const [x, z] of t.trees) { if (!libre(x, z)) continue; const l = [x, 0, z, R() * 6, .75 + R() * .5]; t.A[R() < .6 ? 0 : 1].push(l); t.T.push(l); this.addCirc(x, z, .28); }
+    for (const [x, z] of t.trees) { if (!libre(x, z) || emprise(x, z, 2)) continue; const l = [x, 0, z, R() * 6, .75 + R() * .5]; t.A[R() < .6 ? 0 : 1].push(l); t.T.push(l); this.addCirc(x, z, .28); }
     // hors du centre, le plan n'a presque pas d'arbres : jardins semés dans les vides
-    t.jardins = []; const vides = this.sansJardin.filter((p) => p.x1 > t.x && p.x0 < t.x + TQ && p.z1 > t.z && p.z0 < t.z + TQ); for (let i = 0; i < (t.b.length < 40 ? 95 : 60); i++) { const x = t.x + R() * TQ, z = t.z + R() * TQ, s = .7 + R() * .55; if (x > -640 && x < 1050 && z > -590 && z < 545 || x < this.D.B[0] || x > this.D.B[2] || z < this.D.B[1] || z > this.D.B[3]) continue; if (!libre(x, z) || this.onRoad(x, z, 2.2) || this.push({ x, z }, 2) || vides.some((p) => this.dans(x, z, p)) || [...t.rails].some((r) => r.some((p, k) => k && this.sd(x, z, { ax: r[k - 1][0], az: r[k - 1][1], bx: p[0], bz: p[1] }) < 5))) continue; t.jardins.push([x, z, 3.5 + R() * 5.5]); if (R() < .72) { const l = [x, 0, z, R() * 6, s]; t.A[R() < .6 ? 0 : 1].push(l); t.T.push(l); this.addCirc(x, z, .28); } }
+    t.jardins = []; const vides = this.sansJardin.filter((p) => p.x1 > t.x && p.x0 < t.x + TQ && p.z1 > t.z && p.z0 < t.z + TQ); for (let i = 0; i < (t.b.length < 40 ? 95 : 60); i++) { const x = t.x + R() * TQ, z = t.z + R() * TQ, s = .7 + R() * .55; if (x > -640 && x < 1050 && z > -590 && z < 545 || x < this.D.B[0] || x > this.D.B[2] || z < this.D.B[1] || z > this.D.B[3]) continue; if (!libre(x, z) || emprise(x, z, 2) || this.onRoad(x, z, 2.2) || this.push({ x, z }, 2) || vides.some((p) => this.dans(x, z, p)) || [...t.rails].some((r) => r.some((p, k) => k && this.sd(x, z, { ax: r[k - 1][0], az: r[k - 1][1], bx: p[0], bz: p[1] }) < 5))) continue; t.jardins.push([x, z, 3.5 + R() * 5.5]); if (R() < .72) { const l = [x, 0, z, R() * 6, s]; t.A[R() < .6 ? 0 : 1].push(l); t.T.push(l); this.addCirc(x, z, .28); } }
     for (const r of t.roads) {
       if (!/ary$|resid|living|pedestrian/.test(r.k) || r.b || r.t || r.lampes) continue; let acc = 12, sd = 1; for (let i = 1; i < r.pts.length; i++) {
         const a = r.pts[i - 1], b = r.pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); while (acc < l) {

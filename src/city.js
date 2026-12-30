@@ -40,7 +40,7 @@ class Ville {
   // repousse un cercle hors des murs ; renvoie le vecteur normal du choc
   push(o, r, y = 0) {
     let hit = null; for (let it = 0; it < 2; it++) {
-      this.near(this.grid, o.x, o.z, r + 1, (s) => { if (y > s.h) return; const dx = s.bx - s.ax, dz = s.bz - s.az, l = dx * dx + dz * dz; let t = l ? ((o.x - s.ax) * dx + (o.z - s.az) * dz) / l : 0; t = Math.max(0, Math.min(1, t)); const px = o.x - s.ax - t * dx, pz = o.z - s.az - t * dz, d = Math.hypot(px, pz); if (d < r && d > 1e-5) { o.x += px / d * (r - d); o.z += pz / d * (r - d); hit = [px / d, pz / d]; } });
+      this.near(this.grid, o.x, o.z, r + 1, (s) => { if (y > s.h || s.seuil && o.trou) return; const dx = s.bx - s.ax, dz = s.bz - s.az, l = dx * dx + dz * dz; let t = l ? ((o.x - s.ax) * dx + (o.z - s.az) * dz) / l : 0; t = Math.max(0, Math.min(1, t)); const px = o.x - s.ax - t * dx, pz = o.z - s.az - t * dz, d = Math.hypot(px, pz); if (d < r && d > 1e-5) { o.x += px / d * (r - d); o.z += pz / d * (r - d); hit = [px / d, pz / d]; } });
       this.near(this.circ, o.x, o.z, r + 2, (c) => { const px = o.x - c[0], pz = o.z - c[1], d = Math.hypot(px, pz), q = r + c[2]; if (d < q && d > 1e-5) { o.x += px / d * (q - d); o.z += pz / d * (q - d); hit = [px / d, pz / d]; } });
     } return hit;
   }

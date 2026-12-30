@@ -167,6 +167,7 @@ export class Person {
     if (this.cl0 === undefined) this.cl0 = Math.random() * 6;
     // bras : [avant, écart, coude, intérieur, doigts, index] ; s vaut 1 à gauche, -1 à droite
     const bras = (g, bal = 0, vif = q1) => { for (const S of [1, -1]) { const a = g[S > 0 ? 0 : 1], n = S > 0 ? 'L' : 'R'; k(B['arm' + n], a[0] + bal * S + br, 0, S * a[1], vif); k(B['fore' + n], a[2], 0, S * a[3], vif); k(B['main' + n], 0, 0, 0, vif); k(B['doigts' + n], 0, 0, -S * a[4], vif); k(B['bouts' + n], 0, 0, -S * a[4] * 1.1, vif); k(B['index' + n], 0, 0, -S * a[5], vif); k(B['indexb' + n], 0, 0, -S * a[5] * 1.1, vif); k(B['pouce' + n], a[4] * .35, 0, -S * a[4] * .45, vif); } };
+    if (m == 'velo') { const f = Math.sin(this.ph), g = Math.cos(this.ph); this.ph += dt * v * .9; k(0, .32); k(1, .1); k(2, -.25 + tx, ty); k(7, -1.05 + f * .42, 0, 0); k(8, 1.25 - g * .45); k(9, 0); k(10, -1.05 - f * .42, 0, 0); k(11, 1.25 + g * .45); k(12, 0); const b2 = [-1.15, -.08, -.1, 0, .35, 1]; bras([b2, b2]); hy = .93; }
     if (m == 'sit') { k(0, 0); k(1, .08); k(2, tx, ty); for (const i of [7, 10]) { k(i, -1.45, 0, i == 7 ? -.1 : .1); k(i + 1, 1.35); k(i + 2, 0); } const g = [-1.05, -.12, -.35, 0, 1.1, 1]; bras([g, g]); hy = .5; }
     else if (m == 'fall') { k(0, -1.5); k(1, .15); k(2, .1); bras([[-.3, 1.1, -.4, 0, .05, 0], [-.6, 1.1, -.4, 0, .05, 0]]); k(7, -.3); k(8, .6); k(10, .1); k(11, .3); hy = .16; }
     else if (m == 'air') { k(0, .1); k(1, .1); k(2, -.1, ty); bras([[-.5, 1, -.7, 0, .05, 0], [-.5, 1, -.7, 0, .05, 0]]); k(7, -.9); k(8, 1.1); k(10, .2); k(11, .7); }
