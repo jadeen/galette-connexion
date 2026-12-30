@@ -1,1 +1,23 @@
-{"name":"galette-connection","private":true,"type":"module","scripts":{"map":"node tools/map.mjs","build":"node tools/build.mjs","start":"node tools/serve.mjs"},"dependencies":{"esbuild":"^0.28.2","polygon-clipping":"^0.15.7","straight-skeleton":"^3.0.0","three":"^0.188.0"}}
+{
+  "name": "galette-connection",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "types": "tsc",
+    "map": "node tools/map.mjs",
+    "build": "tsc && node tools/build.mjs",
+    "start": "node tools/serve.mjs",
+    "format": "prettier --write \"src/**/*.ts\" tools"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "polygon-clipping": "^0.15.7",
+    "straight-skeleton": "^3.0.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2"
+  }
+}
