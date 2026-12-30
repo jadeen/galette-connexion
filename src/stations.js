@@ -9,7 +9,7 @@ export const STATIONS = {
   'a Pontchaillou': S('Joël Yves Gautier', 0, 0, 'verre', 'verre', 'air', 'En viaduc, à côté du CHU et de la halte des trains.', { c: '#d8dde0' }),
   'a Anatole France': S('Pierre et Pascal Prunet', 16, 1, 'pierre', 'pierre', 'verriere', 'Pas de salle des billets en bas : elle est dans l’édicule de pierre et de carreaux de verre.', { c: '#d9c9a4', toit: 'pierre', haute: 1 }),
   'a Sainte-Anne': S('Martine Weissmann et Jean Léonard', 0, 3, 'beton', 'pierre', 'verriere', 'Quatre niveaux, avec une dalle de verre de 20 m² pour la lumière du jour.', { c: '#d6c4a0', haute: 1, toit: 'verre' }),
-  'a République': S('Pierre et Pascal Prunet', 0, 2, 'granit', 'granit', 'plafonnier', 'Mur de granit, comme un prolongement du palais du Commerce ; salle des billets de 570 m².', { c: '#b9a58e', toit: 'verre' }),
+  'a République': S('Pierre et Pascal Prunet', 0, 2, 'bande', 'bande', 'plafonnier', 'Mur sud de granit, comme un prolongement du palais du Commerce ; salle des billets de 570 m², éclairée par les baies des deux accès.', { c: '#cfcabd', tranchee: 1 }),
   'a Charles de Gaulle': S('Laurent Gouyou-Beauchamps, Pierre Bolze et Simon Rodriguez-Pagès', 16, 3, 'strie', 'strie', 'etoiles', 'Béton brut strié, plafond en ciel étoilé et ligne verte qui s’illumine à l’arrivée des rames.', { c: '#8e9490', haute: 1, verte: 1, toit: 'bloc' }),
   'a Gares': S('Le Berre et Le Trionnaire', 0, 3, 'emailblanc', 'inox', 'verriere', 'Inox et émail blanc, avec une dalle de verre de 35 m² d’où la lumière descend vers les quais.', { c: '#e9ecee', haute: 1, toit: 'verre' }),
   'a Jacques Cartier': S('Lair et Roynette', 0, 2, 'carreau', 'beton', 'plafonnier', 'Son accès est intégré au rez-de-chaussée d’un immeuble.', { c: '#5f8fb0', toit: 'verre' }),
@@ -39,6 +39,8 @@ export const STATIONS = {
 const C = new Map; const N = 512;
 const pt = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, teinte = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString();
 const DESSIN = {
+  bande(g, c, R) { for (let j = 0; j < 7; j++) for (let i = 0; i < 2; i++) { const k = .95 + R() * .08; for (const d of [0, -512]) pt(g, teinte(c, k), i * 256 + (j % 2) * 128 + d, j * 73.14 + 3, 253, 68); } for (let j = 0; j < 7; j++) pt(g, teinte(c, .66), 0, j * 73.14, 512, 4); for (let i = 0; i < 90; i++) pt(g, '#00000009', R() * 512, R() * 512, 20 + R() * 60, 6); },
+  coffre(g, c, R) { pt(g, c, 0, 0, 512, 512); for (let i = 0; i < 130; i++) { g.fillStyle = R() < .5 ? '#00000012' : '#ffffff14'; g.beginPath(); g.ellipse(R() * 512, R() * 512, 10 + R() * 70, 5 + R() * 20, 0, 0, 7); g.fill(); } pt(g, teinte(c, .72), 0, 0, 512, 4); pt(g, teinte(c, .72), 0, 0, 4, 512); },
   beton(g, c, R) { for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { pt(g, teinte(c, .93 + R() * .12), i * 256, j * 256, 256, 256); g.strokeStyle = teinte(c, .7); g.lineWidth = 5; g.strokeRect(i * 256, j * 256, 256, 256); for (const a of [50, 206]) for (const b of [50, 206]) { g.beginPath(); g.arc(i * 256 + a, j * 256 + b, 7, 0, 7); g.fillStyle = teinte(c, .62); g.fill(); } } },
   poli(g, c) { DESSIN.beton(g, c, () => .5); }, strie(g, c) { for (let i = 0; i < 32; i++) { pt(g, teinte(c, i % 2 ? .72 : 1.12), i * 16, 0, 16, 512); } pt(g, teinte(c, .5), 0, 0, 512, 6); },
   laque(g, c, R) { for (let i = 0; i < 8; i++) for (let j = 0; j < 16; j++) { pt(g, j % 16 < 10 ? teinte(c, .9 + R() * .25) : teinte('#e8e6e0', .94 + R() * .08), i * 64, j * 32, 61, 29); pt(g, '#ffffff55', i * 64 + 5, j * 32 + 4, 34, 4); } },

@@ -6,6 +6,7 @@ import { Relief } from './relief.js';
 import { rbox } from './geo.js';
 import { q as niveau, PETIT } from './qualite.js';
 import { prepare, berge, parapet, chezyBuild, chezyLife } from './chezy.js';
+import { FOSSES, fosse, perce, degage } from './tranchee.js';
 import { prepareRepublique, republique, republiqueLife } from './republique.js';
 import { customOf, monuments, placesLife, hallAt } from './places.js';
 import { Quartiers, TQ, delta } from './quartiers.js';
@@ -54,7 +55,7 @@ class Ville {
   onRoad(x, z, pad, br) { let y = false; this.near(this.rgrid, x, z, 12, (s) => { if (!y && (!br || s.b) && this.sd(x, z, s) < s.w / 2 + pad) y = true; }); return y; }
   sd(x, z, s) { const dx = s.bx - s.ax, dz = s.bz - s.az, l = dx * dx + dz * dz; let t = l ? ((x - s.ax) * dx + (z - s.az) * dz) / l : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(x - s.ax - t * dx, z - s.az - t * dz); }
   street(x, z) { if (hallAt(this, x, z)) return 'Halles Martenot'; let b = 40, n = null; this.near(this.rgrid, x, z, 30, (s) => { if (!s.n) return; const d = this.sd(x, z, s); if (d < b) { b = d; n = s.n; } }); return n; }
-  free(x, z, r = 1.2) { this.autour(x, z); for (let k = 0; k < 400; k++) { const a = k * 2.4, d = Math.sqrt(k) * 1.6, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (this.inBuilding(X, Z) || this.inWater(X, Z)) continue; const o = { x: X, z: Z }; if (!this.push(o, r)) return o; } return { x, z }; }
+  free(x, z, r = 1.2) { this.autour(x, z); for (let k = 0; k < 400; k++) { const a = k * 2.4, d = Math.sqrt(k) * 1.6, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (this.inBuilding(X, Z) || this.inWater(X, Z) || fosse(X, Z, .6)) continue; const o = { x: X, z: Z }; if (!this.push(o, r)) return o; } return { x, z }; }
 
   async build(progress, x0, z0, depart) {
     const D = this.D, canal = new MessageChannel, souffle = () => new Promise((r) => { canal.port1.onmessage = r; canal.port2.postMessage(0); }); // pas de minuterie : un onglet caché les ralentit
@@ -69,7 +70,7 @@ class Ville {
   // ne montre que ce qui porte jusqu'à l'œil, et simplifie les arbres lointains
   cadre(x, z) { const Q = niveau(), a = this.vu; if (a && a[2] == Q && Math.hypot(a[0] - x, a[1] - z) < 6) return; this.vu = [x, z, Q]; for (const b of this.blocsVus()) { const d = Math.hypot(b.x - x, b.z - z) - b.r; b.m.visible = d < (b.objet ? Q.objets : Q.vue); const l = b.m.userData.arbre; if (l) b.m.geometry = l[d < Q.arbres && Q.arbres ? 0 : 1]; } }
   index() {
-    for (const b of this.D.b) b.r = pair(b.o); for (const r of this.D.roads) { r.pts = delta(r.p); r.p = r.pts.flat(); } prepare(this); prepareRepublique(this); for (const r of this.D.roads) r.p = null; this.restes = [];
+    for (const b of this.D.b) b.r = pair(b.o); for (const r of this.D.roads) { r.pts = delta(r.p); r.p = r.pts.flat(); } degage(this.D.roads); for (const r of this.D.roads) r.p = r.pts.flat(); prepare(this); prepareRepublique(this); for (const r of this.D.roads) r.p = null; this.restes = [];
     this.rgrid = new Map; this.rgrid.pas = 40; const sv = this.grid; this.grid = this.rgrid; for (const r of this.D.roads) for (let i = 1; i < r.pts.length; i++) { const s = this.addSeg(...r.pts[i - 1], ...r.pts[i], 0); s.w = r.w; s.n = r.n; s.b = r.b; } this.grid = sv;
   }
   // un bâtiment arrive : contour, hauteur, place dans la grille et dans son carré
@@ -178,10 +179,11 @@ class Ville {
   }
   couches() {
     const L = (n, m, o, y) => this.layer(n, m, o, y); L('_g', 'ground', 0, 0); L('_grass', 'grass', 1, .02); L('_plaza', 'plaza', 2, .025); L('_pitch', 'pitch', 2, .03); L('_sand', 'sand', 3, .035); L('_ped', 'cobble', 3, .04); L('_kerb', 'kerb', 4, .05); L('_road', 'asphalt', 5, .06); L('_mark', 'kerb', 7, .075); this.M._mark.color.set(0xffffff); this.M._mark.map = null; L('_ballast', 'asphalt', 3, .04); this.M._ballast.color.set('#d8b79c'); L('_acier', 'kerb', 6, .1); this.M._acier.color.set('#b9c4d6');
+    for (const n in this.ly) perce(this.M[n]);
   }
   // sol de toute la ville : terre, eau et grands parcs
   socle() {
-    for (const p of this.D.ground) this.poly('_g', delta(p[0]), p.slice(1).map(delta), 4.6);
+    for (const p of this.D.ground) { const r = delta(p[0]); this.poly('_g', r, [...p.slice(1).map(delta), ...FOSSES.filter((f) => inside(f[0], f[1], r)).map(([a, b, c, d]) => [[a, b], [c, b], [c, d], [a, d]])], 4.6); } // sol percé aux accès du métro République
     this.sansJardin = []; this.grands = []; const parks = this.parks = []; for (const g of this.D.green) { const p = delta(g.p), X = p.map((q) => q[0]), Z = p.map((q) => q[1]); Object.assign(p, { x0: Math.min(...X), x1: Math.max(...X), z0: Math.min(...Z), z1: Math.max(...Z) }); if (g.k == 'park') parks.push(p); if (g.k != 'park' && g.k != 'grass') this.sansJardin.push(p); g.pts = p; if (Math.max(p.x1 - p.x0, p.z1 - p.z0) > 200) { this.vert(g); this.grands.push(g); } else this.tuile((p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2).green.push(g); }
     this.ly._w = -2.4; this.M._w = this.M.water; for (const p of this.waterP) this.poly('_w', p[0], p.slice(1), 14);
     this.poly('_sand', [[141, -110], [182, -110], [182, -63], [141, -63]], [], 5); // allée sablée devant le Parlement
@@ -200,7 +202,7 @@ class Ville {
     for (const [x, z, a, w] of t.cross) { const n = Math.floor(w / 1); for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * 1, px = x + Math.cos(a) * o, pz = z - Math.sin(a) * o; this.ribbon('_mark', [[px - Math.sin(a) * 1.4, pz - Math.cos(a) * 1.4], [px + Math.sin(a) * 1.4, pz + Math.cos(a) * 1.4]], .5, 1, false); } }
     yield;
     const P = [], C = [], I = []; for (const b of t.b) if (!b.cu?.nu) for (const r of [b.r, ...b.hr]) for (let i = 0; i < r.length; i++) { const a = r[i], c = r[(i + 1) % r.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]); if (l < .6) continue; const nx = (c[1] - a[1]) / l * 1.5, nz = -(c[0] - a[0]) / l * 1.5, s = P.length / 3; P.push(c[0], .09, c[1], a[0], .09, a[1], a[0] + nx, .09, a[1] + nz, c[0] + nx, .09, c[1] + nz); C.push(.12, .06, .25, .3, .12, .06, .25, .3, 0, 0, 0, 0, 0, 0, 0, 0); I.push(s, s + 1, s + 2, s, s + 2, s + 3); }
-    if (!I.length) return; const g = new THREE.BufferGeometry; g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setIndex(I); const m = new THREE.Mesh(g, this.ombre ||= new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: 2, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -20 })); m.renderOrder = 1; this.mailles(m);
+    if (!I.length) return; const g = new THREE.BufferGeometry; g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setIndex(I); const m = new THREE.Mesh(g, this.ombre ||= perce(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: 2, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -20 }))); m.renderOrder = 1; this.mailles(m);
   }
   // quais et garde-corps d'un carré
   rive(t) {

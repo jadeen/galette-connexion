@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Kit, Path, paths, off, col } from './places.js';
-import { rng, toon } from './textures.js';
+import { mk, tex, rng, toon } from './textures.js';
+import { panneau, rond } from './stations.js';
 import { rbox } from './geo.js';
 
 const W = [1, 1, 1], OCRE = [1.06, 1.02, .93], PIERRE = col('#ecdcb8'), CLAIR = col('#fbf0d8'), GRES = [1.22, 1.3, 1.46], BLANC = col('#f7f4ec'), CREME = [1.02, .99, .92], BEIGE = col('#d9bb93'), PALE = col('#e6dfcf'), SOMBRE = col('#4a4448'), NOIR = col('#2a2d33'), BLEU = col('#8fa5ba'), ZINC = col('#c3cfda'), BRIQUE = col('#c8643f'), VERT = [2.2, 1.9, .95], ROUGE = col('#b3303a');
@@ -142,8 +143,16 @@ function veranda(K, city, ring) { // terrasse vitrée du café, contre le pavill
   for (const P of paths(off(ring, -.05))) { const n = Math.max(1, Math.round(P.L / 1.5)); K.wall(P, 0, P.L, 0, { h: .7, m: 'uni', c: BLEU }); K.wall(P, 0, P.L, .7, { h: 2, m: 'verriere' }); K.wall(P, 0, P.L, 2.7, { h: .5, m: 'uni', c: BLEU }); for (let i = 0; i <= n; i++) K.box(P.frame(Math.max(.02, Math.min(P.L - .02, i * P.L / n))), .1, 2.1, .1, 0, .65, .02, 'uni', BLEU); }
   K.band(ring, 3.1, .22, .4, 'uni', ZINC); K.cap(ring, 3.25, 'zinc'); K.cap(ring, .06, 'uni', [], PIERRE); for (const x of [-2.4, 4.3]) { K.lathe('zinc', x, 174.6, [[3.5, 3.15], [3.45, 3.35], [2.1, 4.3], [.5, 5], [.12, 5.2], [.2, 5.45], [0, 5.9]], W, 12); }
 }
-function ascenseur(K, city, ring, s, b) { // édicule de granit gris au-dessus du métro
-  const r = rect(b.bb[0] + .4, b.bb[1] + .5, b.bb[2] - .4, b.bb[3] - .4), g = col('#a9a7a8'); for (const P of paths(r)) { K.wall(P, 0, P.L, 0, { h: 3, m: 'uni', c: g }); if (Math.abs(rue(P)[1]) > .5) K.box(P.frame(P.L / 2), 1.3, 2.2, .08, 0, .1, .02, 'vitre1', W); else { const f = P.frame(P.L / 2); K.box(f, 1, 1, .08, 0, 1.6, .02, 'uni', col('#2456a6')); for (const [u, w, h] of [[-.25, .12, .5], [0, .12, .5], [.25, .12, .5]]) K.box(f, w, h, .06, u, 1.8, .07, 'uni', BLANC); K.box(f, .6, .12, .06, 0, 2.25, .07, 'uni', BLANC); } } K.cap(r, 3, 'uni', [], g); K.band(r, 2.85, .2, .14, 'uni', NOIR);
+function ascenseur(K, city, ring, s, b) { // tour d'ascenseur du métro : deux coques de métal bronze, du verre entre les deux
+  const [x0, z0, x1, z1] = b.bb, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, H = 5.3, w = 1.32, e = 1.05, ouest = cx < 61, sens = ouest ? 'La Poterie' : 'Kennedy', B1 = col('#c9b291').map((v) => v * 1.55), B2 = col('#bfa885').map((v) => v * 1.5), INOX = col('#d5dade');
+  if (!city.M.disque) { const c = mk(256, 256), g = c.getContext('2d'); g.beginPath(); g.arc(128, 128, 124, 0, 7); g.fillStyle = '#20307c'; g.fill(); g.fillStyle = '#fff'; g.font = '800 190px Figtree,"Trebuchet MS",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('m', 128, 116); city.M.disque = toon({ map: tex(c), alphaTest: .5, roughness: .4 }); }
+  const nom = 'ligne' + (ouest ? 'O' : 'E'); city.M[nom] = panneau(720, 130, '#f6e7a0', [['↓', 74, '#20307c', 58, 70, 'center', 800], [sens, 62, '#20307c', 58, 430, 'center', 800, 420], ['Ascenseur vers le quai ' + sens, 24, '#20307c', 110, 360, 'center', 600]], { apres: (g) => { rond(g, 150, 58, 32, '#20307c', 'm'); rond(g, 222, 58, 32, '#e2443b', 'a'); } }).m; city.M.nomRep ||= panneau(512, 110, '#20307c', [['République', 78, '#fff', 58, 256, 'center', 800]]).m;
+  for (const s of [-1, 1]) { const n = 7, R = 2.1, a = Math.asin(w / R), p = (t, r) => [cx + Math.sin(t) * r, cz + s * (e + (Math.cos(t) - Math.cos(a)) * r)]; for (let i = 0; i < n; i++) { const t0 = -a + 2 * a * i / n, t1 = -a + 2 * a * (i + 1) / n; for (let k = 0; k < 5; k++) { const y0 = k * H / 5 + (k ? .02 : 0), y1 = (k + 1) * H / 5 - .02, q = [p(t0, R), p(t1, R)], N = [Math.sin((t0 + t1) / 2), 0, s * Math.cos((t0 + t1) / 2)], uv = [[0, 0], [.2, 0], [.2, .3], [0, .3]]; K.quad('uni', [[q[0][0], y0, q[0][1]], [q[1][0], y0, q[1][1]], [q[1][0], y1, q[1][1]], [q[0][0], y1, q[0][1]]], N, uv, k % 2 ? B1 : B2); } const o = [p(t0, R), p(t1, R), [p(t1, R)[0], cz + s * e], [p(t0, R)[0], cz + s * e]]; K.quad('uni', o.map((v) => [v[0], H, v[1]]), [0, 1, 0], [[0, 0], [.2, 0], [.2, .2], [0, .2]], B2); }
+    const f = { o: [cx, cz + s * e], t: [s, 0], n: [0, s] }; K.box({ ...f, n: [0, -s], t: [-s, 0] }, w * 2, H, .06, 0, 0, 0, 'uni', B2); const y = 3.9, r = .55, zz = cz + s * (e + (1 - Math.cos(a)) * R + .05); K.quad('disque', [[cx - s * r, y - r, zz], [cx + s * r, y - r, zz], [cx + s * r, y + r, zz], [cx - s * r, y + r, zz]], [0, 0, s], [[0, 0], [1, 0], [1, 1], [0, 1]], W); }
+  for (const s of [-1, 1]) { // faces vitrées ; la porte regarde le milieu de la place
+    const f = { o: [cx + s * w, cz], t: [0, -s], n: [s, 0] }, porte = s > 0 == ouest, plan = (m, l, h, y, o, c = W) => { const a = pt(f, -l / 2, o), b = pt(f, l / 2, o); K.quad(m, [[a[0], y, a[1]], [b[0], y, b[1]], [b[0], y + h, b[1]], [a[0], y + h, a[1]]], [s, 0, 0], [[0, 0], [1, 0], [1, 1], [0, 1]], c); };
+    plan('verriere', e * 2, H - .15, .05, -.02); for (const u of [-e + .04, e - .04]) K.box(f, .08, H, .1, u, 0, 0, 'uni', INOX); for (const y of [2.35, H - .1]) K.box(f, e * 2, .1, .1, 0, y, 0, 'uni', INOX); if (!porte) continue; K.box(f, 1.3, 2.35, .1, 0, 0, .02, 'uni', INOX); for (const u of [-.29, .29]) K.box(f, .56, 2.2, .04, u, .05, .06, 'uni', col('#aeb6bc')); for (const u of [-.29, .29]) K.box(f, .44, 2, .03, u, .15, .08, 'uni', col('#7fa3b2')); plan(nom, 2.1, .38, 2.42, .09); plan('disque', 1, 1, 3.65, .07); plan('nomRep', 1.3, .28, 3.18, .07); }
+  K.box({ o: [cx, cz], t: [1, 0], n: [0, 1] }, w * 2 + .1, .1, e * 2, 0, H - .12, 0, 'uni', INOX); K.box({ o: [cx, cz], t: [1, 0], n: [0, 1] }, .9, .12, .9, 0, .02, 0, 'uni', INOX);
 }
 function kiosque(K, r, c) { for (const P of paths(r)) { const n = 3; K.facade(P, n, [{ h: 2.9, m: 'uni', c, op: (i) => ({ w: P.L / n - .45, h: 1.7, y: .8, d: .12, f: .07, fc: NOIR, sill: 0 }) }]); } K.band(off(r, 0), 2.8, .24, .95, 'uni', NOIR); K.slope(off(r, .95), 3.04, off(r, -1.9), 4.5, 'zinc'); K.cap(off(r, -1.9), 4.5, 'zinc'); K.cap(off(r, .95), 2.82, 'uni', [], PALE, -1); }
 const kiosqueB = (K, city, ring) => kiosque(K, ring.length == 4 ? ring : rect(-1.3, 140.4, 3.2, 144.9), SOMBRE);
@@ -157,11 +166,12 @@ const SPECS = [ // [x, z] : centre du bâtiment
   [-53, 96, { gen: magasin, H: 13.4, rise: null }],
   [173, 183, haut({ ...XIX, m: 'uni', c: BLANC, cadre: BLANC, arcs: 1, ga: 5.4, pas: 3, filants: [0, 3], cotes: 'no', brique: 1 })], [195, 181, haut({ ...XIX, m: 'uni', c: BLANC, cadre: BLANC, arcs: 1, ga: 5.4, pas: 3, filants: [0, 3], cotes: 'ne', brique: 1 })],
   [-31, 175, haut({ ...XIX, c: CREME, cintre: 1, filants: [1], fl: [3.1, 3, 2.7], cotes: 'ne', brique: 1 })], [-26, 190, haut({ ...XIX, c: PIERRE, filants: [], fl: [3, 2.9, 2.6], cotes: 'e' })], [-56, 180, haut({ ...XIX, c: BLANC, m: 'uni', filants: [1, 2], cotes: 'n', brique: 1 })],
-  [1, 175, { gen: veranda, H: 3.3, rise: null }], [48, 176, { gen: ascenseur, H: 3, rise: null }], [74, 176, { gen: ascenseur, H: 3, rise: null }], [1, 143, { gen: kiosqueB, H: 3, rise: null }],
+  [1, 175, { gen: veranda, H: 3.3, rise: null }], [48, 176, { gen: ascenseur, H: 5.2, rise: null }], [74, 176, { gen: ascenseur, H: 5.2, rise: null }], [1, 143, { gen: kiosqueB, H: 3, rise: null }],
 ];
 // avant la construction : gabarits et arbres taillés en boule de la place
 export function prepareRepublique(city) {
   for (const b of city.D.b) { const X = b.r.map((p) => p[0]), Z = b.r.map((p) => p[1]), x = (Math.min(...X) + Math.max(...X)) / 2, z = (Math.min(...Z) + Math.max(...Z)) / 2, s = SPECS.find((s) => Math.abs(s[0] - x) < 1.6 && Math.abs(s[1] - z) < 1.6); if (s) { b.cu = { dorm: 1, ...s[2] }; b.l = Math.min(b.l, 2); } }
+  city.D.roads = city.D.roads.filter((r) => r.k != 'steps' || !r.pts.some((p) => p[0] > 24 && p[0] < 98 && p[1] > 178 && p[1] < 188)); // les marches du métro sont construites en vrai
   city.boules = [];
 }
 export const enBoule = (x, z) => x > -6 && x < 155 && z > 119 && z < 156;

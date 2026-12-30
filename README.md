@@ -56,6 +56,7 @@ Le jeu est alors sur http://localhost:5188/galette-connexion.html. Chaque envoi 
 - `src/chezy.js` : boulevard de Chézy et rue de Dinan, dessinés d'après les photos de rue de [Panoramax](https://panoramax.fr)
 - `src/star.js` : heure de Rennes, horaires, lecture du direct (GTFS-RT)
 - `src/metro.js` : axes, viaducs, stations, rames et trajets
+- `src/couloirs.js`, `src/acces.js`, `src/tranchee.js` : escaliers, couloirs et trous dans le sol qui relient la rue aux stations
 - `src/stations.js` : architecture et matières de chaque station
 - `src/reseau.js` : bus, arrêts, vélos, fiches horaires et réseau sur la carte
 - `src/actors.js` : véhicules

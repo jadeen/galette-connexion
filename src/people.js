@@ -146,6 +146,7 @@ const DEM = {
 const N0 = { cad: 1, amp: 1, rebond: 1, hanche: 1, epaule: 1, bras: 1, coude: -.18, buste: 0, tete: 0, roulis: 0, serre: 0, genou: 1, pieds: 0, ecart: 0, v: 1 };
 
 const skinMat = toon({ vertexColors: true, roughness: .78, side: 2 });
+let affine = 0;
 export class Person {
   constructor(o, scene) {
     this.o = o; this.b = BP.map((p, i) => { const b = new THREE.Bone, q = PAR[i] < 0 ? [0, 0, 0] : BP[PAR[i]]; b.position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]); return b; }); PAR.forEach((p, i) => p >= 0 && this.b[p].add(this.b[i]));
@@ -153,7 +154,8 @@ export class Person {
     Object.assign(this, { x: 0, y: 0, z: 0, yaw: 0, v: 0, mode: 'walk', t: Math.random() * 40, ph: Math.random() * 6, cl: 1 + Math.random() * 4, d: { ...N0, ...DEM[o.dem] }, hum: o.hum || 'neutre', emo: null, et: 0, geste: null, gt: 0, vise: null, im: 0 }); this.r0 = { x: this.b[B.regard].position.x, y: this.b[B.regard].position.y }; this.s0 = this.b[B.sourcilL].position.y; for (const k of ['moue', 'rond', 'goutte', 'joue', 'paupiere']) this.b[B[k]].scale.setScalar(.001);
   }
   // netteté selon la distance à l'œil
-  net(d) { const Q = niveau(), n = d < Q.gens; if (n != this.fin) { this.fin = n; this.m.geometry = body(this.o, !n); } this.m.castShadow = d < Q.champ * .7; this.m.layers.mask = d < Math.max(70, Q.relief * 1.2) ? 1 : 0; }
+  net(d) { const Q = niveau(), n = d < Q.gens; if (n != this.fin && (!n || d < 4 || performance.now() - affine > 40)) { if (n) affine = performance.now(); // un personnage détaillé à la fois : sinon l'image accroche
+    this.fin = n; this.m.geometry = body(this.o, !n); } this.m.castShadow = d < Q.champ * .7; this.m.layers.mask = d < Math.max(70, Q.relief * 1.2) ? 1 : 0; }
   get allure() { return this.d.v; }
   // émotion passagère, avec un geste éventuel, pendant « s » secondes
   sent(e, s = 2, geste = null) { this.emo = e; this.et = s; this.geste = geste; this.gt = geste ? s : 0; }
