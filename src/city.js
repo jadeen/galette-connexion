@@ -6,6 +6,7 @@ import { Relief } from './relief.js';
 import { rbox } from './geo.js';
 import { q as niveau, PETIT } from './qualite.js';
 import { prepare, berge, parapet, chezyBuild, chezyLife } from './chezy.js';
+import { prepareRepublique, republique, republiqueLife } from './republique.js';
 import { customOf, monuments, placesLife, hallAt } from './places.js';
 import { Quartiers, TQ, delta } from './quartiers.js';
 import { marque, gareEtStade } from './gare.js';
@@ -60,7 +61,7 @@ class Ville {
     for (const k in depart) D.b.push(...depart[k].b); this.index(); this.graphs(); progress(.1); await souffle();
     this.decouper(); for (const k in depart) for (const _ of this.installe(Object.assign(this.sect.get(k), { fixe: 1 }), depart[k])); this.devantures(this.restes, {}); this.couches(); this.modeles(); this.socle(); progress(.2); await souffle();
     for (const g of D.green) g.p = null; D.water = D.ground = D.rails = null; this.landmarks(); gareEtStade(this); chezyBuild(this); progress(.3); await souffle();
-    for (const t of this.tuiles.values()) if (Math.hypot(t.x + TQ / 2 + 180, t.z + TQ / 2 + 120) < 420) { this.autour(t.x, t.z); this.poser(t); } placesLife(this); chezyLife(this); for (const [k, b] of this.chunks) this.maille(k, b); this.chunks.clear(); progress(.4); await souffle();
+    for (const t of this.tuiles.values()) if (Math.hypot(t.x + TQ / 2 + 180, t.z + TQ / 2 + 120) < 420) { this.autour(t.x, t.z); this.poser(t); } placesLife(this); chezyLife(this); republiqueLife(this); for (const [k, b] of this.chunks) this.maille(k, b); this.chunks.clear(); progress(.4); await souffle();
     this.nightMats = Object.values(this.M).filter((m) => m.emissiveMap); this.map(); let n = 0; do { this.avance(x0, z0, 40); n ||= this.file.length; progress(1 - .6 * this.file.length / (n || 1)); await souffle(); } while (this.file.some((e) => this.dispo(e[1])));
   }
   haut(b) { const k = b.k, big = k == 'grand', ch = k == 'church', cu = customOf(b); return cu ? cu.H : ch ? 5 + b.l * 2.4 : (big ? 0 : 3.7) + (big ? Math.max(2, Math.min(b.l, 3)) * 5 : (b.l - 1) * 3) + .3; }
@@ -68,7 +69,7 @@ class Ville {
   // ne montre que ce qui porte jusqu'à l'œil, et simplifie les arbres lointains
   cadre(x, z) { const Q = niveau(), a = this.vu; if (a && a[2] == Q && Math.hypot(a[0] - x, a[1] - z) < 6) return; this.vu = [x, z, Q]; for (const b of this.blocsVus()) { const d = Math.hypot(b.x - x, b.z - z) - b.r; b.m.visible = d < (b.objet ? Q.objets : Q.vue); const l = b.m.userData.arbre; if (l) b.m.geometry = l[d < Q.arbres && Q.arbres ? 0 : 1]; } }
   index() {
-    for (const b of this.D.b) b.r = pair(b.o); for (const r of this.D.roads) { r.pts = delta(r.p); r.p = r.pts.flat(); } prepare(this); for (const r of this.D.roads) r.p = null; this.restes = [];
+    for (const b of this.D.b) b.r = pair(b.o); for (const r of this.D.roads) { r.pts = delta(r.p); r.p = r.pts.flat(); } prepare(this); prepareRepublique(this); for (const r of this.D.roads) r.p = null; this.restes = [];
     this.rgrid = new Map; this.rgrid.pas = 40; const sv = this.grid; this.grid = this.rgrid; for (const r of this.D.roads) for (let i = 1; i < r.pts.length; i++) { const s = this.addSeg(...r.pts[i - 1], ...r.pts[i], 0); s.w = r.w; s.n = r.n; s.b = r.b; } this.grid = sv;
   }
   // un bâtiment arrive : contour, hauteur, place dans la grille et dans son carré
@@ -155,7 +156,7 @@ class Ville {
     const F = (re) => this.D.b.find((b) => re.test(b.n || '')), W = [1, 1, 1], st = lin('#fff6e4'); const lathe = (b, m, x, z, pts, seg = 24, c = W) => { const g = new THREE.LatheGeometry(pts.map((p) => V2(p[0], p[1])), seg); g.translate(x, 0, z); this.geo(x, z, m, g, c); }; const put = (m, g, x, y, z, c = W) => { g.translate(x, y, z); this.geo(x, z, m, g, c); };
     const column = (x, y, z, r, h) => { put('trim', new THREE.CylinderGeometry(r * .86, r, h, 10), x, y + h / 2, z, st); put('trim', rbox(r * 2.6, .3, r * 2.6), x, y + h, z, st); };
     const spin = (g, k = 1) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * k, u.getY(i)); return g; };
-    monuments(this); let b;
+    monuments(this); republique(this); let b;
     // Cathédrale : façade ouest à deux tours de granit
     b = F(/Cathédrale Saint-Pierre/); if (b) {
       const west = b.r.filter((p) => p[0] < b.bb[0] + 9), z0 = Math.min(...west.map((p) => p[1])), z1 = Math.max(...west.map((p) => p[1])), x = b.bb[0] + 5, w = 9; for (const z of [z0 + w / 2, z1 - w / 2]) { let y = 0; for (const [s, h] of [[w, 14], [w - .5, 11], [w - 1.2, 10], [w - 2.2, 8]]) { put('church', spin(rbox(s, h, s), .5), x, y + h / 2, z, W); put('trim', rbox(s + .9, .6, s + .9), x, y + h, z, lin('#d5cbb8')); for (const [a, c] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) column(x + a * (s / 2 + .1), y, z + c * (s / 2 + .1), .42, h - .5); y += h; } put('slate', new THREE.ConeGeometry(4.6, 3, 4, 1).rotateY(Math.PI / 4), x, y + 1.6, z); }
@@ -166,8 +167,6 @@ class Ville {
     // Notre-Dame-de-Bonne-Nouvelle : clocher côté place Sainte-Anne
     b = F(/Bonne-Nouvelle/); if (b) { const s = b.r.slice().sort((p, q) => q[1] - p[1])[0], x = (b.bb[0] + b.bb[2]) / 2, z = s[1] - 5; put('church', spin(rbox(8, 30, 8), .5), x, 15, z, W); put('trim', rbox(9, .7, 9), x, 30, z, st); put('slate', new THREE.ConeGeometry(5.2, 20, 8), x, 40, z); for (const [a, c] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) put('trim', new THREE.ConeGeometry(.9, 4.5, 6), x + a * 3.8, 32.4, z + c * 3.8, st); }
     for (const re of [/Saint-Sauveur/, /Saint-Germain/, /glise Saint-.tienne/, /Toussaints/, /Saint-Melaine$/]) { b = F(re); if (!b || b.k != 'church') continue; const x = b.bb[0] * .75 + b.bb[2] * .25, z = (b.bb[1] + b.bb[3]) / 2; put('church', spin(rbox(5.5, 10, 5.5), .5), x, b.H + 5, z, W); put('trim', rbox(6.2, .5, 6.2), x, b.H + 10, z, st); lathe(b, 'slate', x, z, [[3.5, b.H + 10.2], [3, b.H + 12], [1.6, b.H + 13.4], [.8, b.H + 14], [.7, b.H + 16], [0, b.H + 19]], 12); }
-    // Palais du Commerce : pavillon central et dôme
-    b = F(/Palais du Commerce/); if (b) { const x = (b.bb[0] + b.bb[2]) / 2, z = (b.bb[1] + b.bb[3]) / 2, H = b.H; put('grand', rbox(15, 8, 13), x, H + 3, z, st); put('trim', rbox(16, .8, 14), x, H + 7, z, st); put('slate', new THREE.CylinderGeometry(4.5, 10.2, 8, 4).rotateY(Math.PI / 4), x, H + 11, z); put('trim', new THREE.CylinderGeometry(1.1, 1.3, 4, 8), x, H + 17, z, st); put('slate', new THREE.ConeGeometry(1.7, 3, 8), x, H + 20, z); }
   }
   layer(name, mat, off, y) { this.M[name] = this.M[mat].clone(); this.M[name].polygonOffset = true; this.M[name].polygonOffsetFactor = -off * .5; this.M[name].polygonOffsetUnits = -off * 2; this.M[name].vertexColors = false; this.ly = this.ly || {}; this.ly[name] = y; }
   poly(name, outer, holes, s) { const y = this.ly[name], pts = [...outer, ...holes.flat()]; let tri; try { tri = THREE.ShapeUtils.triangulateShape(outer.map((p) => V2(...p)), holes.map((h) => h.map((p) => V2(...p)))); } catch (e) { return; } const c = outer[0], B = this.buf(c[0], c[1], name), k = pts.map((p) => B.v(p[0], y, p[1], 0, 1, 0, p[0] / s, p[1] / s, [1, 1, 1])); for (const t of tri) { const [a, b, d] = t.map((i) => pts[i]), cr = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]); B.i.push(...(cr < 0 ? t : [t[0], t[2], t[1]]).map((i) => k[i])); } }

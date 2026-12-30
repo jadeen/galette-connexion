@@ -12,6 +12,7 @@ const W = [1, 1, 1], TUF = col('#efe4cd'), GRA = col('#ffffff'), FER = col('#7d9
 // H : hauteur des murs ; rise : hauteur du toit (null = toit fait à la main) ; dorm : largeur des lucarnes
 const CUSTOM = [
   { re: /Hôtel-de-Ville de R/, H: 15.2, rise: 6.5, dorm: 1.1 }, { re: /Opéra de R/, H: 13.4, rise: 4.2, dorm: 1.2 }, { re: /Parlement de Bretagne$/, only: 'grand', H: 15.2, rise: null },
+  { re: /Palais du Commerce/, H: 16.3, rise: null, open: true },
   { re: /^Halles Martenot/, H: 6, rise: null, open: true }, { re: /Hôtel du Molant/, H: 9.2, rise: 7, dorm: 1.7 },
 ];
 export const customOf = (b) => b.cu || b.n && CUSTOM.find((c) => c.re.test(b.n) && (!c.only || c.only == b.k));
@@ -55,7 +56,7 @@ export class Kit {
     }
     const C = contour(op.w, op.h, y + op.y, op.r || 0), all = [...out, ...C]; this.tris(m, all.map((q) => at(...q)), THREE.ShapeUtils.triangulateShape(out.map(V2), [C.map(V2)]), N, all.map(uv), c);
     const dp = op.d ?? .42, fr = op.f ?? .22, fo = .17, F = contour(op.w, op.h, y + op.y, op.r || 0, fr), fm = op.fm || 'uni', fc = op.fc || PIERRE; // vitrage, embrasure, encadrement
-    const y0 = y + op.y; this.tris(op.g || (this.R() < .45 ? 'vitre0' : 'vitre1'), C.map((q) => at(q[0], q[1], -dp)), THREE.ShapeUtils.triangulateShape(C.map(V2), []), N, C.map((q) => op.g == 'uni' || op.g == 'tuf' ? uv(q) : [q[0] / op.w + .5, (q[1] - y0) / op.h]), op.gc || W);
+    const y0 = y + op.y; if (op.g != 'vide') this.tris(op.g || (this.R() < .45 ? 'vitre0' : 'vitre1'), C.map((q) => at(q[0], q[1], -dp)), THREE.ShapeUtils.triangulateShape(C.map(V2), []), N, C.map((q) => op.g == 'uni' || op.g == 'tuf' ? uv(q) : [q[0] / op.w + .5, (q[1] - y0) / op.h]), op.gc || W);
     for (let i = 0; i < C.length; i++) { const j = (i + 1) % C.length, p = C[i], q = C[j], e = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nu = -(q[1] - p[1]) / e, nv = (q[0] - p[0]) / e, M = [t[0] * nu, nv, t[1] * nu], M2 = M.map((v) => -v); this.quad(fm, [at(p[0], p[1], fo), at(q[0], q[1], fo), at(q[0], q[1], -dp), at(p[0], p[1], -dp)], M, [[0, 0], [e / 4, 0], [e / 4, .1], [0, .1]], fc.map((v) => v * .8)); if (!i) continue; const P0 = F[i], Q0 = F[j]; this.quad(fm, [at(...p, fo), at(...q, fo), at(...Q0, fo), at(...P0, fo)], N, [p, q, Q0, P0].map(uv), fc); this.quad(fm, [at(...P0, fo), at(...Q0, fo), at(...Q0, 0), at(...P0, 0)], M2, [[0, 0], [e / 4, 0], [e / 4, .1], [0, .1]], fc); }
     const f = { o: [a[0] + t[0] * mx, a[1] + t[1] * mx], t, n }; if (op.sill !== 0 && op.y > .3) this.box(f, op.w + fr * 2 + .2, .16, .36, 0, y0 - .16, .1, fm, fc); if (op.r && op.key) this.box(f, .36, .6, .28, 0, y0 + op.h - .1, .1, fm, fc);
     if (op.rail) { const H = op.rail, w2 = op.w / 2 + .12; this.quad('rail', [at(-w2, y0, .2), at(w2, y0, .2), at(w2, y0 + H, .2), at(-w2, y0 + H, .2)], N, [[0, 0], [1, 0], [1, 1], [0, 1]], W); }
