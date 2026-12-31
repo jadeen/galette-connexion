@@ -8,6 +8,7 @@ import { poseVelo, prendsVelo } from './velo.js';
 import { leave, enter } from './conduite.js';
 import { STORY, QUIPS } from './histoire.js';
 import { folk } from './passants.js';
+import { parleAuxGratteurs, pretsAParler } from './gratteurs.js';
 import { zoom, bigMap, montre } from './cartes.js';
 import { radio, sfx, engine, hush, initAudio, snd } from '../commun/audio.js';
 import { heure } from '../transports/star.js';
@@ -48,6 +49,7 @@ export function use() {
     monde.joueur.v = 0;
     return talk(s.lines, finishStep);
   }
+  if (pretsAParler()) return parleAuxGratteurs();
   {
     const v = monde.reseau?.velo(monde.joueur);
     if (v && v.v > 0) return prendsVelo(v);

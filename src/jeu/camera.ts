@@ -46,14 +46,15 @@ export function closeup(dt: number) {
       (near ? Math.atan2(interlocuteur.x - vedette.x, interlocuteur.z - vedette.z) : vedette.yaw) +
       (vedette == monde.joueur ? -0.5 : 0.5),
     taille = vedette.o.scale || 1,
+    assis = vedette.assis ? 0.19 : 0,
     recul = Math.min(
       1.12,
       Math.max(0.8, monde.city.ray(vedette.x, vedette.z, Math.sin(angle), Math.cos(angle), 2.2, 1.4) - 0.3),
     );
-  vA.set(vedette.x + Math.sin(angle) * recul, 1.47 * taille, vedette.z + Math.cos(angle) * recul);
+  vA.set(vedette.x + Math.sin(angle) * recul, 1.47 * taille - assis, vedette.z + Math.cos(angle) * recul);
   vB.set(
     vedette.x + Math.cos(angle) * 0.14,
-    (DOIGT.on && cam.aspect > 1.3 ? 1.24 : 1.36) * taille,
+    (DOIGT.on && cam.aspect > 1.3 ? 1.24 : 1.36) * taille - assis,
     vedette.z - Math.sin(angle) * 0.14,
   );
   const doux = plan * plan * (3 - 2 * plan);

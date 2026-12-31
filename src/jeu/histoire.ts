@@ -26,6 +26,8 @@ export const STORY = {
     gwen: ['Gwenolé, le boucher', 0.7],
     kev: ['Kévin, étudiant', 1.05],
     juge: ['Le juge Le Goff', 0.6],
+    mickael: ['Mickael, attablé au Piccante', 0.8],
+    gwenPiccante: ['Gwen, attablé au Piccante', 1],
   },
   labels: [
     ['Les Lices', -300, -205],
@@ -185,5 +187,38 @@ export const QUIPS = {
     'Plouf ! La Vilaine porte bien son nom.',
     'L’eau est à 11 degrés. Tonique.',
     'Une péniche te repêche. Merci la péniche.',
+  ],
+};
+
+/** La surprise du Piccante, rue Saint-Hélier (gratteurs.ts) : Mickael, Gwen et leurs tickets à gratter. */
+export const GRATTEURS = {
+  goal: [
+    '« GOOOAL ! Dix euros ! » Mickael vient de rembourser la moitié de la pizza.',
+    '« GOOOAL ! » Gwen a gagné… un autre ticket.',
+  ],
+  ticket: [
+    ['nol', 'Vous mangez ou vous grattez ?', 'malice', 'surprise'],
+    ['mickael', 'Les deux. Main gauche pizza, main droite carrière de footballeur.', 'fier', 'rire'],
+    [
+      'gwenPiccante',
+      'On a dépensé vingt euros pour en gagner six. C’est ce qu’on appelle une remontada.',
+      'malice',
+    ],
+    ['mickael', 'Tiens, prends-en un. Moi, je tape toujours le poteau.', 'tendre', 'joie'],
+    ['nol', 'Je gratte… un ballon… deux ballons… GOAL !', 'surprise', 'surprise'],
+    ['gwenPiccante', 'Non mais c’est pas vrai. Le premier !', 'colere', 'rire'],
+  ],
+  gain: 'GOAL ! Ton ticket est gagnant (+ 5 €)',
+  apres: [
+    [['mickael', 'Le prochain, c’est le bon. Je le dis depuis l’entrée.', 'joie']],
+    [['gwenPiccante', 'On arrête après celui-là. Enfin, après la pizza. Enfin, on verra.', 'gene']],
+    [['mickael', 'Tu ne voudrais pas gratter le mien ? Tu as la main chaude.', 'malice']],
+    [
+      [
+        'gwenPiccante',
+        'Attention, tu as de la sauce piquante sur les doigts. Ne te frotte pas l’œil.',
+        'peur',
+      ],
+    ],
   ],
 };

@@ -14,6 +14,7 @@ import { boiteArrondie } from '../commun/geo.js';
 import { newCar } from './conduite.js';
 import { pair, inside } from '../ville/outils.js';
 import { mkBirds } from './pigeons.js';
+import { mkGratteurs } from './gratteurs.js';
 import { mkFolk, adulte, spawnPed } from './passants.js';
 import { sfx, say } from '../commun/audio.js';
 import { LOOKS } from '../personnages/garderobe.js';
@@ -62,6 +63,7 @@ export async function boot() {
   semeGalettes(planVille, libre);
   mkBirds();
   mkFolk();
+  mkGratteurs();
   brancheTransports();
   await premiereImage();
   $('load').hidden = true;

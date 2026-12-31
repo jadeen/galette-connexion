@@ -82,6 +82,7 @@ De même, ce que les fichiers de `jeu/` partagent est réuni dans `jeu/etat.ts` 
 Lancer `npm run build` puis `npm start`, ouvrir la page, modifier, reconstruire, recharger.
 
 - **Changer une réplique** : dans `jeu/histoire.ts`. Le troisième élément est l'émotion de la personne qui parle.
+- **Ajouter une petite scène de rue** : `jeu/gratteurs.ts` est un exemple court et complet (deux clients du Piccante qui grattent des tickets) : le décor, les poses, la suite d'actions et la touche E.
 - **Inventer une émotion** : ajouter une ligne au tableau `EMO` de `personnages/expressions.ts`, puis l'utiliser dans une réplique.
 - **Repeindre la ville** : modifier les couleurs de `PALETTES` dans `ville/outils.ts`.
 - **Changer une station** : modifier sa ligne dans `STATIONS`, dans `transports/metro/catalogue.ts`.

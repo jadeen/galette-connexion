@@ -13,6 +13,7 @@ import { roulVelo } from './velo.js';
 import { runTraffic } from './circulation.js';
 import { runPeds, runFolk, folk } from './passants.js';
 import { runBirds, petals } from './pigeons.js';
+import { pretsAParler, runGratteurs } from './gratteurs.js';
 import { mission, save } from './mission.js';
 import { golds } from './decor.js';
 import { camera, closeup } from './camera.js';
@@ -153,6 +154,7 @@ function animeMonde(dt: number) {
     runPeds(dt);
     runFolk(dt);
     runBirds(dt);
+    runGratteurs(dt);
     for (const c of cars)
       if (c != monde.voiture && !c.star && !traffic.some((t) => t.c == c) && (c.vx || c.vz)) {
         c.x += c.vx * dt;
@@ -207,8 +209,10 @@ function proposeActions(dt: number) {
   else if (monde.metro?.sous || monde.metro?.r) partie.hint = '';
   else if (!monde.voiture && !partie.hint && !partie.talk) {
     const b = monde.reseau?.proche(monde.joueur),
-      v = monde.reseau?.velo(monde.joueur);
-    if (b) partie.hint = `E : monter dans le ${b.r.l.n} vers ${b.r.p.d}`;
+      v = monde.reseau?.velo(monde.joueur),
+      duo = pretsAParler();
+    if (duo) partie.hint = duo;
+    else if (b) partie.hint = `E : monter dans le ${b.r.l.n} vers ${b.r.p.d}`;
     else if (v?.v > 0) partie.hint = 'E : prendre un vélo';
     else if (cars.some((c) => !c.star && dist(c, monde.joueur) < c.T.L / 2 + 1.7 && Math.abs(c.v) < 5))
       partie.hint = 'E : monter';

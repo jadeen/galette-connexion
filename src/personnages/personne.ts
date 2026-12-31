@@ -67,6 +67,8 @@ export class Person {
   sol: any;
   trou: boolean;
   home: string;
+  /** Assis à une table : place des bras, du buste et de la tête (jeu/gratteurs.ts). */
+  assis?: { bras: number[][]; buste: number; tete: number; vif?: number };
   /** Place des pupilles au repos. */
   r0: { x: number; y: number };
   /** Hauteur des sourcils au repos. */
@@ -191,14 +193,14 @@ export class Person {
       teteCote = Math.abs(g) > 0.45 ? Math.sign(g) * 0.55 : 0;
     }
     if (this.cl0 === undefined) this.cl0 = Math.random() * 6;
-    // bras : [avant, écart, coude, intérieur, doigts, index] ; s vaut 1 à gauche, -1 à droite
+    // bras : [avant, écart, coude, intérieur, doigts, index, poignet] ; s vaut 1 à gauche, -1 à droite
     const bras = (gestes: number[][], balancement: number = 0, vif: number = doux) => {
       for (const S of [1, -1]) {
         const a = gestes[S > 0 ? 0 : 1],
           n = S > 0 ? 'L' : 'R';
         tourne(NUMERO['arm' + n], a[0] + balancement * S + souffle, 0, S * a[1], vif);
         tourne(NUMERO['fore' + n], a[2], 0, S * a[3], vif);
-        tourne(NUMERO['main' + n], 0, 0, 0, vif);
+        tourne(NUMERO['main' + n], a[6] || 0, 0, 0, vif);
         tourne(NUMERO['doigts' + n], 0, 0, -S * a[4], vif);
         tourne(NUMERO['bouts' + n], 0, 0, -S * a[4] * 1.1, vif);
         tourne(NUMERO['index' + n], 0, 0, -S * a[5], vif);
@@ -209,8 +211,9 @@ export class Person {
     if (m == 'velo') {
       bassin = poseVelo({ personne: this, dt, v, tourne, teteHaut, teteCote, bras });
     }
-    if (m == 'sit') {
-      bassin = poseAssis(tourne, teteHaut, teteCote, bras);
+    // qui est attablé reste assis, même en parlant
+    if (m == 'sit' || (this.assis && m == 'talk')) {
+      bassin = poseAssis(tourne, teteHaut, teteCote, bras, this.assis);
     } else if (m == 'fall') {
       tourne(0, -1.5);
       tourne(1, 0.15);
@@ -323,17 +326,18 @@ function poseAssis(
   teteHaut: number,
   teteCote: number,
   bras: (gestes: number[][], balancement?: number, vif?: number) => void,
+  table?: Person['assis'],
 ) {
   tourne(0, 0);
-  tourne(1, 0.08);
-  tourne(2, teteHaut, teteCote);
+  tourne(1, table?.buste ?? 0.08);
+  tourne(2, teteHaut + (table?.tete ?? 0), teteCote);
   for (const i of [7, 10]) {
     tourne(i, -1.45, 0, i == 7 ? -0.1 : 0.1);
     tourne(i + 1, 1.35);
     tourne(i + 2, 0);
   }
   const g = [-1.05, -0.12, -0.35, 0, 1.1, 1];
-  bras([g, g]);
+  bras(table?.bras ?? [g, g], 0, table?.vif);
   const bassin = 0.5;
   return bassin;
 }

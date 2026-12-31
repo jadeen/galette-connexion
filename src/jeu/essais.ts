@@ -17,6 +17,7 @@ import { rendu, cam } from './scene.js';
 import { STORY } from './histoire.js';
 import { golds } from './decor.js';
 import { folk } from './passants.js';
+import { gratteurs } from './gratteurs.js';
 
 // Poignée pour les essais : les scripts de tools/ pilotent le jeu par window.__g.
 window.__g = {
@@ -93,6 +94,7 @@ window.__g = {
   R: rendu,
   STORY,
   golds,
+  gratteurs,
   get folk() {
     return folk;
   },
