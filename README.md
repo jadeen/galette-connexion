@@ -47,20 +47,23 @@ npm start
 - `src/main.ts` : point de départ
 - `src/jeu/` : démarrage, boucle, joueur, conduite, circulation, histoire, commandes, cartes
 - `src/ville/` : construction de la ville et chargement par quartiers autour du joueur
-- `src/lieux/` : monuments, halles, place de la République, gare, et boulevard de Chézy d'après les photos de rue de [Panoramax](https://panoramax.fr)
+- `src/lieux/` : monuments, halles, place de la République, gare, boulevard de Chézy, et, dans `rues/`, une fiche par rue dessinée d'après les photos de rue de [Panoramax](https://panoramax.fr)
 - `src/personnages/` : corps, animation, émotions et garde-robe
 - `src/transports/` : heure de Rennes, horaires et direct (GTFS-RT), bus, vélos ; métro dans `metro/`
 - `src/image/` : textures, effets de film, qualité d'image
 - `src/commun/` : types, boîtes aux arêtes arrondies, sons
 - `tools/map.mjs` : conversion des exports OpenStreetMap (non inclus) en `data/plan.json` (rues, eau, parcs) et `data/secteurs/` (bâtiments, arbres, commerces)
 - `tools/star.mjs` : horaires officiels du réseau STAR vers `data/star/`
+- `tools/commerces.mjs` : nom, métier et mur de chaque commerce (OpenStreetMap), ajoutés à `data/secteurs/`
 - `tools/metro.mjs` : tracé du métro et bouches (OpenStreetMap) vers `data/metro.json`
 - `tools/memoire.mjs` : mémoire occupée par la ville
 
 ## Crédits
 
-Plan de la ville : © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright). `data/plan.json` et `data/secteurs/` en sont dérivés et restent sous licence [ODbL](https://opendatacommons.org/licenses/odbl/).
+Plan de la ville et noms des commerces : © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright). `data/plan.json` et `data/secteurs/` en sont dérivés et restent sous licence [ODbL](https://opendatacommons.org/licenses/odbl/).
 
 Transports : données du réseau [STAR](https://www.star.fr/), Keolis Rennes et Rennes Métropole, via [transport.data.gouv.fr](https://transport.data.gouv.fr/) et [data.explore.star.fr](https://data.explore.star.fr/), licence ODbL ; `data/star/` et `data/metro.json` en sont dérivés et restent sous cette licence. Le jeu n'a aucun lien avec le STAR. L'architecture des stations est interprétée d'après leurs pages [Wikipédia](https://fr.wikipedia.org/wiki/Stations_du_m%C3%A9tro_de_Rennes).
 
-Affichage 3D : [Three.js](https://threejs.org/) (MIT). Les façades, les enseignes, l'histoire et les personnages sont inventés.
+Affichage 3D : [Three.js](https://threejs.org/) (MIT). L'histoire et les personnages sont inventés, comme les façades et le dessin des vitrines, sauf aux endroits ci-dessous.
+
+Boulevard de Chézy, est de la rue Vasselot, rue Saint-Hélier, rue du Pré Botté et boulevard de la Liberté : couleurs et formes redessinées d'après les photos de rue des contributeurs de [Panoramax](https://panoramax.fr) (licence CC-BY-SA 4.0 pour ces quatre dernières rues). Aucune photo n'est dans le jeu. Certains commerces ont changé depuis les photos : le nom est l'actuel, le décor peut être celui d'avant.

@@ -141,6 +141,8 @@ export interface Piece {
   arc?: number;
   /** Auvent : place, largeur et avancée. */
   awn?: number[];
+  /** Auvent d'une seule couleur, sans rayures. */
+  uni?: boolean;
 }
 
 /** Teinte multipliée à une texture : [rouge, vert, bleu], 1 = inchangé. */
@@ -172,6 +174,8 @@ export interface Batiment {
   H?: number;
   /** Hauteur du faîtage. */
   top?: number;
+  /** Allure relevée sur photo : matière des étages et teinte du mur (voir lieux/rues/). */
+  habit?: { matiere: string; teinte: Couleur | Teinte; fond?: Teinte };
   /** Réglages d'une façade faite sur mesure (voir lieux/). */
   cu?: any;
 }

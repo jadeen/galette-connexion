@@ -27,6 +27,7 @@ Un écran affiche 60 images par seconde : il reste environ 16 millisecondes pour
 | Regrouper | Mille murs de la même matière sont envoyés en un seul objet : un gros colis plutôt que mille petits | `Sac` dans `ville/sac.ts` |
 | Répéter | Un volet n'est modelé qu'une fois, puis recopié partout par la carte graphique | `ville/relief.ts` |
 | Oublier | Seul ce qui entoure le joueur existe ; le reste est effacé, puis reconstruit au besoin | `ville/quartiers.ts` |
+| Écrire | Le nom de chaque commerce est écrit une seule fois, sur une planche propre à son carré de ville | `ville/enseignes.ts` (noms) et `ville/commerces.ts` (style de chaque métier) |
 | Étaler | Un gros chantier est coupé en tranches de quelques millisecondes, une par image | les fonctions `*installe` (`ville/quartiers.ts`) et `*sol` (`ville/sols.ts`) |
 
 ### 2. Comment savoir où l'on peut marcher ?
@@ -56,7 +57,7 @@ Chaque dossier de `src/` correspond à une partie du jeu, et chaque fichier s'ou
 | --- | --- |
 | `jeu/` | le démarrage, la boucle, le joueur, la conduite, la circulation, les dialogues, les commandes |
 | `ville/` | la construction de Rennes : bâtiments, sols, arbres, obstacles, chargement par quartiers |
-| `lieux/` | les endroits dessinés à la main : Mairie, Opéra, Parlement, halles, République, Chézy, gare |
+| `lieux/` | les endroits dessinés à la main : Mairie, Opéra, Parlement, halles, République, Chézy, gare ; et dans `rues/` les rues refaites d'après photos (une fiche par rue) |
 | `personnages/` | le squelette, le corps, l'animation, les émotions, la garde-robe |
 | `transports/` | les horaires, les bus et les vélos ; le métro dans `transports/metro/` |
 | `image/` | les textures, les effets de film, la qualité d'image |

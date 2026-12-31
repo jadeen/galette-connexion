@@ -3,6 +3,9 @@
  */
 import { lin, BLANC } from './outils.js';
 import type { Point, Point3, Teinte } from '../commun/types.js';
+import { COLONNES, RANGEES, STYLES, mouleDe, nuanceDe, partage, styleDe } from './commerces.js';
+import type { Commerce } from './commerces.js';
+import type { Ville } from './ville.js';
 import type { Sac } from './sac.js';
 import type { PartageMurs } from './batiments.js';
 
@@ -74,6 +77,7 @@ export function monteMurs({
   // Un passage par côté du contour.
   for (let i = 0; i < n; i++) {
     const { a, c, L, nx, nz, free } = cotes[i];
+    if (!cour && L > 3 && (surMesure || grand)) panneaux(ville, a, c, L, nx, nz);
     if (L < 0.05 || surMesure) continue;
     const N: Point3 = [nx, 0, nz],
       rel = free && !cour;
@@ -81,7 +85,7 @@ export function monteMurs({
 
     // Chaînes d'angle en pierre, là où deux façades libres se rencontrent.
     const nx2 = cotes[(i + 1) % n];
-    chaineDAngle({ ville: ville, rel, nx2, L, famille, nx, nz, c, hautRez, teinte, etages, hautNiveau });
+    chaineDAngle({ ville: ville, rel, nx2, L, famille, nx, nz, a, c, hautRez, teinte, etages, hautNiveau });
     if (eglise) {
       const nb = L < 3.5 ? 0 : Math.max(1, Math.round(L / 6));
       pan('church', a, c, 0, hauteur, 0, nb ? nb / 2 : 0.06, 0, 1, teinteBas, teinte);
@@ -243,6 +247,7 @@ export function chaineDAngle({
   famille,
   nx,
   nz,
+  a,
   c,
   hautRez,
   teinte,
@@ -258,7 +263,11 @@ export function chaineDAngle({
     Math.abs(nx * nx2.nx + nz * nx2.nz) < 0.35 &&
     nx * nx2.nz - nz * nx2.nx > 0
   ) {
-    ville.relief.corner(c[0], 0, c[1], [nx, nz], [nx2.nx, nx2.nz], hautRez, teinte);
+    // pas de pierres au rez-de-chaussée si une devanture touche l'angle, d'un côté ou de l'autre
+    const avant = partage(L, ville.shopEdges.get(a.join()) || []),
+      apres = partage(nx2.L, ville.shopEdges.get(c.join()) || []);
+    if (!avant.at(-1).commerce && !apres[0].commerce)
+      ville.relief.corner(c[0], 0, c[1], [nx, nz], [nx2.nx, nx2.nz], hautRez, teinte);
     for (let f = 0; f < etages; f++)
       ville.relief.corner(
         c[0],
@@ -294,31 +303,114 @@ export function vitrines({
   nb,
   col4,
 }: PartageMurs) {
-  // Rez-de-chaussée : vitrine si un commerce est là, sinon mur ordinaire.
-  if (!cour && ville.shopEdges.has(a.join())) {
-    const ns = Math.max(1, Math.round(L / 5.4)),
-      s = (R() * 8) | 0;
-    pan('g_shop', a, c, 0, hautRez, s / 8, (s + ns) / 8, 0, 1, BLANC, BLANC);
-    if (rel)
-      for (let e = 0; e < ns; e++) {
-        const w = (e + 0.5) / ns;
-        ville.relief.bay(
-          'g_shop',
-          (s + e) % 8,
-          0,
-          c[0] + (a[0] - c[0]) * w,
-          0,
-          c[1] + (a[1] - c[1]) * w,
-          nx,
-          nz,
-          L / ns,
-          hautRez,
-          BLANC,
-        );
-      }
-  } else {
+  const commerces = !cour && ville.shopEdges.get(a.join());
+  if (!commerces) {
     pan(matiereRez, a, c, 0, hautRez, u0, u1, 0, 1, teinteBas, teinte);
     travees(matiereRez, a, c, nb, 0, hautRez, col4, 0);
+    return;
+  }
+  R(); // un tirage, comme avant : le reste du bâtiment garde ainsi la même allure
+  for (const part of partage(L, commerces)) {
+    const p = (u: number): Point => [a[0] + (c[0] - a[0]) * u, a[1] + (c[1] - a[1]) * u],
+      A = p(part.u0),
+      C = p(part.u1),
+      large = L * (part.u1 - part.u0),
+      { commerce } = part;
+    if (!commerce) {
+      const n = Math.max(1, Math.round(large / 2.7));
+      pan(matiereRez, A, C, 0, hautRez, u0, u0 + n / 4, 0, 1, teinteBas, teinte);
+      travees(matiereRez, A, C, n, 0, hautRez, col4, 0);
+      continue;
+    }
+    const s = styleDe(commerce),
+      nuance = nuanceDe(commerce),
+      teindre = (couleur: string) => lin(couleur).map((v, k) => v * nuance[k]),
+      { c: mur, fonce, miroir } = STYLES[s],
+      moule = mouleDe(s),
+      colonne = moule % COLONNES,
+      rangee = (moule / COLONNES) | 0,
+      // place d'un point du moule (en pixels) sur la planche
+      U = (x: number) => (colonne + (miroir ? 1 - x / 512 : x / 512)) / COLONNES,
+      W = (y: number) => 1 - (rangee + y / 512) / RANGEES,
+      m = p((part.u0 + part.u1) / 2),
+      // le bandeau sous le nom : la même peinture, un peu en avant et d'une autre couleur
+      devant = (q: Point): Point => [q[0] + nx * 0.05, q[1] + nz * 0.05],
+      bord = (part.u1 - part.u0) * (14 / 512);
+    pan('g_shop', A, C, 0, hautRez, U(1.5), U(510.5), W(510.5), W(1.5), teindre(mur), teindre(mur));
+    pan(
+      'g_shop',
+      devant(p(part.u0 + bord)),
+      devant(p(part.u1 - bord)),
+      hautRez * (1 - 110 / 512),
+      hautRez * (1 - 18 / 512),
+      U(24),
+      U(488),
+      W(104),
+      W(24),
+      teindre(fonce),
+      teindre(fonce),
+    );
+    if (rel) ville.relief.bay('g_shop', s, 0, m[0], 0, m[1], nx, nz, large, hautRez, nuance);
+    annonce(ville, commerce, m, nx, nz, 0.08, hautRez * 0.875, large * 0.88);
+  }
+}
+
+/** Note le nom d'un commerce, à écrire quand le carré sera fini. recul : distance au mur ; y : hauteur. */
+function annonce(
+  ville: Ville,
+  commerce: Commerce,
+  m: Point,
+  nx: number,
+  nz: number,
+  recul: number,
+  y: number,
+  largeur: number,
+) {
+  if (!commerce.nom) return;
+  ville.cur?.noms.push({
+    nom: commerce.nom,
+    x: m[0] + nx * recul,
+    y,
+    z: m[1] + nz * recul,
+    nx,
+    nz,
+    largeur,
+    couleur: STYLES[styleDe(commerce)].texte,
+  });
+}
+
+/**
+ * Grands édifices et bâtiments faits sur mesure : leur rez-de-chaussée est déjà dessiné.
+ * Chaque commerce y reçoit seulement un panneau à son nom.
+ */
+export function panneaux(ville: Ville, a: Point, c: Point, L: number, nx: number, nz: number) {
+  for (const { u0, u1, commerce } of partage(L, ville.shopEdges.get(a.join()) || [])) {
+    if (!commerce?.nom) continue;
+    const u = (u0 + u1) / 2,
+      m: Point = [a[0] + (c[0] - a[0]) * u, a[1] + (c[1] - a[1]) * u],
+      large = Math.min(L * (u1 - u0) - 0.3, 5),
+      fond = lin(STYLES[styleDe(commerce)].fonce),
+      sac = ville.buf(m[0], m[1], 'uni'),
+      e = 0.42,
+      // coin du panneau : k à gauche ou à droite, d distance au mur
+      coin = (k: number, y: number, d: number): Point3 => [
+        m[0] + (nz * k * large) / 2 + nx * d,
+        y,
+        m[1] - (nx * k * large) / 2 + nz * d,
+      ],
+      face = (coins: Point3[], n: Point3) => {
+        const s = sac.v(...coins[0], ...n, 0, 0, fond);
+        for (let i = 1; i < 4; i++) sac.v(...coins[i], ...n, 0, 0, fond);
+        sac.i.push(s, s + 1, s + 2, s, s + 2, s + 3);
+      },
+      bas = 2.98,
+      haut = 3.62;
+    face([coin(-1, bas, e), coin(1, bas, e), coin(1, haut, e), coin(-1, haut, e)], [nx, 0, nz]);
+    face([coin(-1, haut, e), coin(1, haut, e), coin(1, haut, 0), coin(-1, haut, 0)], [0, 1, 0]);
+    face([coin(-1, bas, 0), coin(1, bas, 0), coin(1, bas, e), coin(-1, bas, e)], [0, -1, 0]);
+    face([coin(1, bas, e), coin(1, bas, 0), coin(1, haut, 0), coin(1, haut, e)], [nz, 0, -nx]);
+    face([coin(-1, bas, 0), coin(-1, bas, e), coin(-1, haut, e), coin(-1, haut, 0)], [-nz, 0, nx]);
+    annonce(ville, commerce, m, nx, nz, e + 0.02, (bas + haut) / 2, large - 0.3);
   }
 }
 

@@ -40,6 +40,10 @@ export const lin = (couleur: Couleur, force: number = 1): Teinte => {
   return [c.r * force, c.g * force, c.b * force];
 };
 
+/** Une teinte, donnée en couleur CSS ou déjà en nombres. */
+export const teinteDe = (t: Couleur | Teinte, fond: Teinte = [1, 1, 1]): Teinte =>
+  Array.isArray(t) ? t : (lin(t).map((v, i) => v * fond[i]) as Teinte);
+
 /** Teintes possibles des façades, par famille de bâtiment. */
 export const PALETTES: Record<string, Couleur[]> = {
   timber: ['#ffffff', '#fff2e0', '#ffe9cf'],

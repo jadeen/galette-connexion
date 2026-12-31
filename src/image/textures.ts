@@ -7,8 +7,9 @@
  */
 import * as THREE from 'three';
 import { PETIT } from './qualite.js';
-import { INK, travee, SHOPS } from '../ville/travees.js';
-import type { Hasard, Matieres } from '../commun/types.js';
+import { INK, piecesDeVitrine, travee } from '../ville/travees.js';
+import { COLONNES, RANGEES, MOULES, ETALS } from '../ville/commerces.js';
+import type { Hasard, Matieres, Piece } from '../commun/types.js';
 
 /**
  * Hasard reproductible : la même graine donne toujours la même suite de nombres.
@@ -160,6 +161,8 @@ class Planche {
   /** couche brillance, et son pinceau s */
   k: HTMLCanvasElement;
   s: CanvasRenderingContext2D;
+  /** Vrai si la couche brillance dit aussi, en rouge, ce qui prend la couleur du commerce. */
+  teint = false;
 
   constructor(w: number, h: number, graine: number) {
     this.w = w;
@@ -321,11 +324,27 @@ class Planche {
       shape(k);
       k.stroke();
     }
+    if (this.teint) {
+      // les cadres prennent la couleur de la devanture, pas les vitres
+      this.s.strokeStyle = TEINT;
+      this.s.lineWidth = 8;
+      this.s.beginPath();
+      for (let i = 1; i < nx; i++) {
+        this.s.moveTo(x + (w * i) / nx, y);
+        this.s.lineTo(x + (w * i) / nx, y + h);
+      }
+      this.s.stroke();
+      shape(this.s);
+      this.s.stroke();
+    }
   }
   // dessine à plat la travée dont relief.js fait le volume
   bay(style: string, i: number, j: number, ox: number, oy: number) {
-    const g = this.g,
-      { parts } = travee(style, i, j);
+    this.pieces(travee(style, i, j).parts, ox, oy);
+  }
+  /** Peint à plat des pièces de façade. */
+  pieces(parts: Piece[], ox: number, oy: number) {
+    const g = this.g;
     g.save();
     g.translate(ox, oy);
     for (const k of [this.q, this.s]) {
@@ -439,46 +458,81 @@ function murRezDeChaussee(style: string, graine: number, fond: string, deco?: (S
   return planche.mat();
 }
 
-/** Les huit devantures de commerces, côte à côte. */
+/** Couche brillance : mat, et à teindre de la couleur du commerce. */
+const TEINT = 'rgb(255,200,0)';
+
+/** Les moules des devantures, rangés sur une seule planche. Le nom sera écrit par enseignes.ts. */
 function devanturesPeintes(graine: number) {
-  const planche = new Planche(4096, 512, graine),
-    g = planche.g,
-    q = planche.q;
-  SHOPS.forEach(([n, c, w], i) => {
-    const x = i * 512;
-    planche.rect(x, 0, 512, 512, c);
-    planche.rect(x + 14, 18, 484, 92, w);
-    planche.ink(x + 14, 18, 484, 92, 6);
-    for (const k of [g, q]) {
-      k.fillStyle = k == g ? c : '#ffe08a';
-      k.font = '900 62px "Arial Rounded MT Bold","Trebuchet MS",sans-serif';
-      k.textAlign = 'center';
-      k.textBaseline = 'middle';
-      if (k == g) {
-        g.fillStyle = '#fff';
-      }
-      k.fillText(n, x + 256, 66, 440);
-    }
-    planche.bay('g_shop', i, 0, x, 0);
-    const cols = ['#ffcf4a', '#ff7a59', '#7fd08a', '#fff3d0', '#ff9fc0'];
-    for (const px of [40, 322])
-      for (const sy of [330, 436]) {
-        g.fillStyle = '#8a4f2a';
-        g.fillRect(x + px + 4, sy, 142, 8);
-        for (let k = 0; k < 4; k++) {
-          const X = x + px + 22 + k * 35;
-          g.fillStyle = cols[(planche.r() * 5) | 0];
-          g.strokeStyle = INK;
-          g.lineWidth = 4;
-          g.beginPath();
-          if (i == 2 || i == 4) g.rect(X - 11, sy - 46, 22, 46);
-          else g.ellipse(X, sy - 15, 15, 14, 0, 0, 7);
-          g.fill();
-          g.stroke();
-        }
-      }
+  const planche = new Planche(COLONNES * 512, RANGEES * 512, graine);
+  planche.teint = true;
+  planche.s.fillStyle = TEINT;
+  planche.s.fillRect(0, 0, planche.w, planche.h);
+  MOULES.forEach((style, i) => {
+    const x = (i % COLONNES) * 512,
+      y = ((i / COLONNES) | 0) * 512;
+    planche.rect(x, y, 512, 512, style.c);
+    planche.rect(x + 14, y + 18, 484, 92, '#ffffff');
+    planche.ink(x + 14, y + 18, 484, 92, 6);
+    const pieces = piecesDeVitrine(style);
+    planche.pieces(pieces, x, y);
+    if (style.etal)
+      for (const { g } of pieces) if (g?.[2] > 100) garnit(planche, style.etal, x + g[0], y + g[1], g[2]);
   });
-  return planche.mat();
+  const m = planche.mat();
+  // la couleur du commerce ne teint que ce que la couche brillance marque en rouge
+  m.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace(
+      '#include <color_fragment>',
+      'diffuseColor.rgb *= mix( vec3( 1. ), vColor.rgb, texture2D( roughnessMap, vRoughnessMapUv ).r );',
+    );
+  };
+  return m;
+}
+
+/** Remplit une vitrine de deux étagères de marchandises. x, y : coin haut de la vitre ; w : sa largeur. */
+function garnit(planche: Planche, etal: string, x: number, y: number, w: number) {
+  const g = planche.g,
+    couleurs = ETALS[etal],
+    n = Math.round(w / 38),
+    pas = (w - 16) / n;
+  for (const sy of etal == 'habits' ? [y + 292] : [y + 190, y + 290]) {
+    g.fillStyle = '#8a4f2a';
+    g.fillRect(x + 4, sy, w - 8, 8);
+    for (let k = 0; k < n; k++) {
+      const X = x + 8 + (k + 0.5) * pas;
+      g.fillStyle = couleurs[(planche.r() * couleurs.length) | 0] as string;
+      g.strokeStyle = INK;
+      g.lineWidth = 4;
+      g.beginPath();
+      if (etal == 'livres' || etal == 'affiches') g.roundRect(X - 13, sy - 48, 26, 48, 2);
+      else if (etal == 'bouteilles') {
+        g.roundRect(X - 9, sy - 40, 18, 40, 4);
+        g.roundRect(X - 4, sy - 58, 8, 20, 2);
+      } else if (etal == 'habits') {
+        // un buste habillé, une fois sur deux
+        if (k % 2) continue;
+        g.moveTo(X - 26, sy - 130);
+        g.quadraticCurveTo(X, sy - 146, X + 26, sy - 130);
+        g.lineTo(X + 17, sy - 82);
+        g.lineTo(X + 30, sy);
+        g.lineTo(X - 30, sy);
+        g.lineTo(X - 17, sy - 82);
+        g.closePath();
+      } else if (etal == 'fleurs') {
+        for (const [a, b] of [
+          [-9, -34],
+          [9, -34],
+          [0, -46],
+        ])
+          g.ellipse(X + a, sy + b, 10, 10, 0, 0, 7);
+        g.rect(X - 9, sy - 22, 18, 22);
+      } else if (etal == 'bijoux') g.ellipse(X, sy - 12, 8, 11, 0, 0, 7);
+      else if (etal == 'pains') g.ellipse(X, sy - 11, 17, 10, 0, 0, 7);
+      else g.ellipse(X, sy - 15, 15, 14, 0, 0, 7);
+      g.fill();
+      g.stroke();
+    }
+  }
 }
 
 /** Matière sans fenêtre : sols, toits, murs simples. fn dessine le motif. */
@@ -545,8 +599,11 @@ export function makeMaterials(): Matieres {
     stone: murEtages('stone', 5, '#f4dfae', (S) => pierres(S, 64, 34.13, '#f4dfae', 0.13)),
     plaster0: murEtages('plaster0', 8, '#ffedc9', lignes('#e6c994', 26)),
     plaster1: murEtages('plaster1', 9, '#ffedc9', lignes('#e6c994', 26)),
+    plaster2: murEtages('plaster2', 9, '#ffedc9', lignes('#e6c994', 14)),
+    plaster3: murEtages('plaster3', 9, '#ffedc9', lignes('#e6c994', 14)),
     brick: murEtages('brick', 6, '#dd7658', (S) => pierres(S, 42.66, 21.33, '#dd7658', 0.22)),
     modern: murEtages('modern', 4, '#e9e6f0'),
+    modern1: murEtages('modern1', 4, '#f7f2ea', lignes('#e8e0d4', 16)),
     grand: (() => {
       const S = new Planche(1024, 1024, 12);
       S.rect(0, 0, 1024, 1024, '#f8e6b8');

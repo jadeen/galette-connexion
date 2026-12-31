@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three';
 import { rng } from '../image/textures.js';
-import { PALETTES, lin } from './outils.js';
+import { PALETTES, lin, teinteDe } from './outils.js';
 import { customOf } from '../lieux/surmesure.js';
 import { ROOF } from './travees.js';
 import { boiteArrondie } from '../commun/geo.js';
@@ -12,17 +12,34 @@ import type { Point, Batiment, Point3, Teinte, Hasard } from '../commun/types.js
 import type { Sac } from './sac.js';
 import type { Ville } from './ville.js';
 import { monteMurs } from './facades.js';
+import { D_APRES_PHOTO, aTerrasse, partage } from './commerces.js';
+import { ajoutsDans, devantureDe, enseigneDe, placesDe, terrasseDe } from '../lieux/rues/toutes.js';
+import { SQ } from './quartiers.js';
 import { cheminees, panDeToit, toitPlat } from './toits.js';
 
 /** Méthodes de Ville : « this » est la ville. Elles lui sont ajoutées à la fin de ville.ts. */
 export const batiments = {
   /**
-   * Pour chaque commerce du plan, trouve le mur donnant sur la rue le plus proche et en fait une vitrine.
-   * commerces : [x, z, est un bar ?] ; secteur : secteur.
+   * Accroche chaque commerce du plan au mur le plus proche qui donne sur la rue, et prépare les terrasses.
+   * commerces : [x, z, métier, nom] ; secteur : secteur auquel ils appartiennent.
    */
   devantures(this: Ville, commerces: any[], secteur: any) {
     secteur.vitrines = [];
-    for (const [x, z, bar] of commerces) {
+    const murs = new Map<string, any>();
+    const ajouts = secteur.k ? ajoutsDans(secteur.x, secteur.z, SQ) : [];
+    const places = [...commerces, ...ajouts].flatMap(([x, z, metier, nom]) => {
+      const d = devantureDe(x, z, nom),
+        style = d < 0 ? undefined : D_APRES_PHOTO + d,
+        enseigne = enseigneDe(x, z, nom);
+      return placesDe(x, z, nom).map(({ x, z, muet }) => ({
+        x,
+        z,
+        metier,
+        nom: muet ? '' : enseigne,
+        style,
+      }));
+    });
+    for (const { x, z, metier, nom, style } of places) {
       const voisins = [...(this.bgrid.get(Math.floor(x / 40) * 10007 + Math.floor(z / 40)) || [])];
       let mur = null,
         distance = 9;
@@ -42,13 +59,29 @@ export const batiments = {
             mur = [a, b, nx, nz, longueur];
           }
         }
-      if (mur) {
-        const e = mur[0].join();
-        if (!this.shopEdges.has(e)) secteur.vitrines.push(e);
-        this.shopEdges.add(e);
-        if (bar) this.tuile(...(mur[0] as Point)).terr.push(mur);
+      if (!mur) continue;
+      const cle = mur[0].join(),
+        [a, b, , , longueur] = mur;
+      if (!murs.has(cle)) {
+        murs.set(cle, mur);
+        this.shopEdges.set(cle, []);
+        secteur.vitrines.push(cle);
       }
+      this.shopEdges.get(cle).push({
+        metier,
+        nom,
+        style,
+        u: ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / longueur,
+      });
     }
+
+    // Les terrasses, chacune devant son café.
+    for (const [cle, [a, b, nx, nz, longueur]] of murs)
+      for (const { u0, u1, commerce } of partage(longueur, this.shopEdges.get(cle))) {
+        if (!commerce || !terrasseDe(a[0], a[1], commerce.nom, aTerrasse(commerce.metier))) continue;
+        const p = (u: number): Point => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+        this.tuile(...p((u0 + u1) / 2)).terr.push([p(u0), p(u1), nx, nz, longueur * (u1 - u0)]);
+      }
   },
 
   /**
@@ -61,7 +94,8 @@ export const batiments = {
       cx = (batiment.bb[0] + batiment.bb[2]) / 2,
       cz = (batiment.bb[1] + batiment.bb[3]) / 2;
     const palette = PALETTES[famille],
-      teinte = lin(palette[(R() * palette.length) | 0], 0.93 + R() * 0.12),
+      hasard = lin(palette[(R() * palette.length) | 0], 0.93 + R() * 0.12),
+      teinte = batiment.habit ? teinteDe(batiment.habit.teinte, batiment.habit.fond) : hasard,
       teinteBas = teinte.map((v) => v * 0.86);
     const grand = famille == 'grand',
       eglise = famille == 'church',
@@ -75,11 +109,12 @@ export const batiments = {
           ? 5 + batiment.l * 2.4
           : hautRez + etages * hautEtage + 0.3);
     const matiereEtage =
-        famille == 'timber'
+        batiment.habit?.matiere ??
+        (famille == 'timber'
           ? 'timber' + ((R() * 4) | 0)
           : famille == 'plaster'
             ? 'plaster' + ((R() * 2) | 0)
-            : famille,
+            : famille),
       matiereRez = famille == 'modern' ? 'g_modern' : R() < 0.5 ? 'g_stone0' : 'g_stone1';
     const seed = (R() * 4) | 0;
     /** Monte les murs d'un contour. cour : vrai pour une cour intérieure. */

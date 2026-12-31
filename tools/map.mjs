@@ -177,7 +177,6 @@ const out = {
   green: [],
   trees: [],
   cross: [],
-  spots: [],
   named: {},
   B,
 };
@@ -464,8 +463,6 @@ for (const n of N.values()) {
   if (!inB(n.p) || !n.t) continue;
   const t = n.t;
   if (t.natural == 'tree') out.trees.push(...n.p.map(r1));
-  else if (t.shop || /restaurant|cafe|bar|pub/.test(t.amenity || ''))
-    out.spots.push([...n.p.map(r1), t.shop ? 0 : 1]);
 }
 // plan commun (rues, eau, parcs) et un fichier de bâtiments par secteur de 1024 m ; coordonnées en décimètres, par différences
 const dl = (a) => {
@@ -491,7 +488,7 @@ for (const b of out.b) {
 }
 for (let i = 0; i < out.trees.length; i += 2)
   sec(out.trees[i], out.trees[i + 1]).trees.push(out.trees[i], out.trees[i + 1]);
-for (const q of out.spots) sec(q[0], q[1]).spots.push(q);
+// « spots » (les commerces) est rempli ensuite par tools/commerces.mjs
 fs.rmSync('data/secteurs', { recursive: true, force: true });
 fs.mkdirSync('data/secteurs');
 for (const k in S) fs.writeFileSync(`data/secteurs/${k}.json`, JSON.stringify(S[k]));

@@ -10,6 +10,8 @@
  * (« function* ») sont des générateurs : elles s'interrompent à chaque « yield » et reprennent à
  * l'image suivante. Le jeu avance ainsi le chantier de quelques millisecondes par image.
  */
+import type { Ville } from './ville.js';
+import { ecrisEnseignes } from './enseignes.js';
 import { customOf } from '../lieux/surmesure.js';
 import { niveau } from '../image/qualite.js';
 import { rng } from '../image/textures.js';
@@ -78,6 +80,7 @@ export const Quartiers = <T extends new (...a: any[]) => any>(Base: T) =>
             terr: [],
             lampes: [],
             blocs: [],
+            noms: [],
             chunks: new Map(),
           }),
         );
@@ -242,6 +245,8 @@ export const Quartiers = <T extends new (...a: any[]) => any>(Base: T) =>
         this.building(b);
         yield;
       }
+      yield* ecrisEnseignes(this as any as Ville, carre.noms);
+      carre.noms = [];
       yield* this.sol(carre);
       this.rive(carre);
       this.meubler(carre);
@@ -277,8 +282,10 @@ export const Quartiers = <T extends new (...a: any[]) => any>(Base: T) =>
       for (const b of carre.blocs) {
         this.group.remove(b.m);
         b.m.isInstancedMesh ? b.m.dispose() : b.m.geometry.dispose();
+        b.m.userData.finir?.();
       }
       carre.blocs = [];
+      carre.noms = [];
       carre.chunks.clear();
       carre.g = null;
       carre.pret = false;

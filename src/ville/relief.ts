@@ -135,7 +135,7 @@ function construire(style: string, i: number, j: number): THREE.BufferGeometry {
         a = 0.5,
         len = d / Math.cos(a);
       for (let k = 0; k < n; k++) {
-        const c = k % 2 ? '#fff6e2' : p.c,
+        const c = k % 2 && !p.uni ? '#fff6e2' : p.c,
           x0 = X(x + ((k + 0.5) * w) / n),
           ww = (w / n) * sx;
         formes.push(

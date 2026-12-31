@@ -29,6 +29,7 @@ import { inside, SECTEUR, pair } from './outils.js';
 import { rng } from '../image/textures.js';
 import { delta, TQ, Quartiers } from './quartiers.js';
 import { gareEtStade, marque } from '../lieux/gare.js';
+import { habille } from '../lieux/rues/toutes.js';
 import { chezyBuild, chezyLife } from '../lieux/chezy/boulevard.js';
 import { placesLife } from '../lieux/monuments.js';
 import { republiqueLife, prepareRepublique } from '../lieux/republique/place.js';
@@ -36,6 +37,7 @@ import { customOf } from '../lieux/surmesure.js';
 import { niveau } from '../image/qualite.js';
 import { degage } from '../transports/metro/tranchee.js';
 import { prepare } from '../lieux/chezy/plan.js';
+import type { Commerce } from './commerces.js';
 import type { ObstaclesVille } from './obstacles.js';
 import type { CheminsVille } from './chemins.js';
 import type { BatimentsVille } from './batiments.js';
@@ -112,8 +114,8 @@ export class Ville {
   voies: Point[][];
   /** Secteur auquel appartiennent les obstacles que l'on ajoute. */
   qs: string | null;
-  /** Murs qui portent une vitrine, repérés par leur premier point. */
-  shopEdges: Set<string>;
+  /** Commerces de chaque mur qui en porte, repéré par son premier point. */
+  shopEdges: Map<string, Commerce[]>;
   terr: any[];
   restes: any[];
   /** Dernière position prise en compte pour l'affichage. */
@@ -177,7 +179,7 @@ export class Ville {
     this.voies = D.rails.map(delta);
     D.b = [];
     this.qs = null;
-    this.shopEdges = new Set();
+    this.shopEdges = new Map();
     this.terr = [];
     this.secteurs(D);
   }
@@ -336,6 +338,7 @@ export class Ville {
     }
     batiment.bb = [x0, z0, x1, z1];
     marque(batiment);
+    habille(batiment);
     batiment.o = batiment.h = null;
     batiment.H = this.haut(batiment);
     this.tuile((x0 + x1) / 2, (z0 + z1) / 2).b.push(batiment);
