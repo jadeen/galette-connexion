@@ -11,7 +11,7 @@ Le jeu ne contient ni modèle 3D, ni image, ni son enregistré. Tout est **fabri
  Horaires STAR ──▶ tools/star.mjs ─▶ data/star/ ─────────────────────┤
  Tracé du métro ─▶ tools/metro.mjs ▶ data/metro.json ────────────────┤
                                                                      ▼
-                           src/*.ts (les règles) ──▶ la ville en 3D, à l'écran
+                           src/ (les règles)     ──▶ la ville en 3D, à l'écran
 ```
 
 Le plan dit « ici, un bâtiment de quatre étages, à pans de bois, avec ce contour ». Le code en déduit des murs, des fenêtres, des volets, un toit et des cheminées. Le hasard intervient, mais il part toujours de la position du bâtiment : la ville est donc la même à chaque partie.
@@ -24,59 +24,66 @@ Un écran affiche 60 images par seconde : il reste environ 16 millisecondes pour
 
 | Astuce | En clair | Où |
 | --- | --- | --- |
-| Regrouper | Mille murs de la même matière sont envoyés en un seul objet : un gros colis plutôt que mille petits | `Sac` dans `city.ts` |
-| Répéter | Un volet n'est modelé qu'une fois, puis recopié partout par la carte graphique | `relief.ts` |
-| Oublier | Seul ce qui entoure le joueur existe ; le reste est effacé, puis reconstruit au besoin | `quartiers.ts` |
-| Étaler | Un gros chantier est coupé en tranches de quelques millisecondes, une par image | les fonctions `*installe`, `*sol` |
+| Regrouper | Mille murs de la même matière sont envoyés en un seul objet : un gros colis plutôt que mille petits | `Sac` dans `ville/sac.ts` |
+| Répéter | Un volet n'est modelé qu'une fois, puis recopié partout par la carte graphique | `ville/relief.ts` |
+| Oublier | Seul ce qui entoure le joueur existe ; le reste est effacé, puis reconstruit au besoin | `ville/quartiers.ts` |
+| Étaler | Un gros chantier est coupé en tranches de quelques millisecondes, une par image | les fonctions `*installe` (`ville/quartiers.ts`) et `*sol` (`ville/sols.ts`) |
 
 ### 2. Comment savoir où l'on peut marcher ?
 
-Vus du ciel, les murs sont des segments et les arbres des ronds. Quand le joueur avance, le code cherche les obstacles proches et le repousse hors de ceux qu'il touche (`push` dans `city.ts`). Pour ne pas comparer avec tous les murs de Rennes, ils sont rangés dans une grille de cases : on ne regarde que les cases voisines.
+Vus du ciel, les murs sont des segments et les arbres des ronds. Quand le joueur avance, le code cherche les obstacles proches et le repousse hors de ceux qu'il touche (`push` dans `ville/obstacles.ts`). Pour ne pas comparer avec tous les murs de Rennes, ils sont rangés dans une grille de cases : on ne regarde que les cases voisines.
 
 ### 3. Comment faire croire au temps réel ?
 
-`star.ts` connaît l'heure de Rennes et les horaires officiels. Pour chaque bus, il cherche entre quels arrêts il devrait se trouver à cet instant, puis corrige avec les retards diffusés en direct. Pour le métro, seul l'horaire est public : les rames sont donc à l'heure prévue, pas à leur position réelle.
+`transports/star.ts` connaît l'heure de Rennes et les horaires officiels. Pour chaque bus, il cherche entre quels arrêts il devrait se trouver à cet instant, puis corrige avec les retards diffusés en direct. Pour le métro, seul l'horaire est public : les rames sont donc à l'heure prévue, pas à leur position réelle.
 
 ## Une image, étape par étape
 
-Le navigateur appelle `loop` (dans `main.ts`) à chaque image :
+Le navigateur appelle `loop` (dans `jeu/boucle.ts`) à chaque image :
 
 1. mesurer le temps écoulé depuis l'image précédente, `dt` ;
 2. `step(dt)` : faire avancer le monde de `dt` secondes (joueur, voitures, passants, mission, caméra) ;
 3. construire un petit morceau de ville s'il en manque ;
-4. dessiner la scène, puis ajouter les effets de cinéma (`film.ts`).
+4. dessiner la scène, puis ajouter les effets de cinéma (`image/film.ts`).
 
 Multiplier chaque vitesse par `dt` est la règle d'or : le joueur parcourt la même distance par seconde sur une machine lente ou rapide.
 
-## Par où commencer
+## Le plan du code
 
-Chaque fichier s'ouvre sur une explication de son rôle. Ordre conseillé :
+Chaque dossier de `src/` correspond à une partie du jeu, et chaque fichier s'ouvre sur une explication de son rôle.
 
-1. **`story.ts`** : que du texte. On peut changer un dialogue et voir le résultat tout de suite.
-2. **`types.ts`** : le vocabulaire commun, c'est-à-dire ce qu'est un bâtiment, une rue, un point.
-3. **`geo.ts`** : une centaine de lignes, toute la 3D en miniature (points, triangles, lumière).
-4. **`main.ts`**, en partant de la fin : `boot`, `loop`, `step`.
-5. **`city.ts`**, puis **`quartiers.ts`** : la construction de la ville.
-
-Ensuite, selon l'envie :
-
-| Sujet | Fichiers |
+| Dossier | On y trouve |
 | --- | --- |
-| Façades | `bays.ts` (le dessin), `textures.ts` (vues de loin), `relief.ts` (vues de près) |
-| Lieux faits main | `places.ts` (la boîte à outils et les monuments), `republique.ts`, `chezy.ts`, `gare.ts` |
-| Personnages et véhicules | `people.ts`, `actors.ts` |
-| Transports | `star.ts` (les horaires), `reseau.ts` (bus, vélos), `metro.ts`, `stations.ts` |
-| Descendre dans le métro | `couloirs.ts`, `tranchee.ts`, `acces.ts` (calculé, à ne pas modifier) |
-| Image, son, commandes | `film.ts`, `qualite.ts`, `audio.ts`, `tactile.ts` |
+| `jeu/` | le démarrage, la boucle, le joueur, la conduite, la circulation, les dialogues, les commandes |
+| `ville/` | la construction de Rennes : bâtiments, sols, arbres, obstacles, chargement par quartiers |
+| `lieux/` | les endroits dessinés à la main : Mairie, Opéra, Parlement, halles, République, Chézy, gare |
+| `personnages/` | le squelette, le corps, l'animation, les émotions, la garde-robe |
+| `transports/` | les horaires, les bus et les vélos ; le métro dans `transports/metro/` |
+| `image/` | les textures, les effets de film, la qualité d'image |
+| `commun/` | le vocabulaire (types), la forme de base et les sons |
+
+### Par où commencer
+
+1. **`jeu/histoire.ts`** : que du texte. On peut changer un dialogue et voir le résultat tout de suite.
+2. **`commun/types.ts`** : le vocabulaire commun, c'est-à-dire ce qu'est un bâtiment, une rue, un point.
+3. **`commun/geo.ts`** : une centaine de lignes, toute la 3D en miniature (points, triangles, lumière).
+4. **`main.ts`**, puis `jeu/etat.ts`, `jeu/boucle.ts` et `jeu/demarrage.ts` : comment le jeu démarre et avance.
+5. **`ville/ville.ts`**, puis ses voisins : la construction de la ville.
+
+### Une seule ville, plusieurs fichiers
+
+La ville, une station et le métro sont de gros objets (`Ville`, `Station`, `Metro`) qui savent faire beaucoup de choses. Pour rester lisibles, leurs savoir-faire sont rangés par thème dans des fichiers voisins : `ville/sols.ts` apprend par exemple à la ville à dessiner ses rues. Dans ces fichiers, `this` désigne la ville, et tout est réuni à la fin de `ville/ville.ts`.
+
+De même, ce que les fichiers de `jeu/` partagent est réuni dans `jeu/etat.ts` : `monde.joueur` est le personnage, `monde.city` la ville, `vue.cap` la direction de la caméra.
 
 ## Petites expériences
 
 Lancer `npm run build` puis `npm start`, ouvrir la page, modifier, reconstruire, recharger.
 
-- **Changer une réplique** : dans `story.ts`. Le troisième élément est l'émotion de la personne qui parle.
-- **Inventer une émotion** : ajouter une ligne au tableau `EMO` de `people.ts`, puis l'utiliser dans une réplique.
-- **Repeindre la ville** : modifier les couleurs de `PALETTES` dans `city.ts`.
-- **Changer une station** : modifier sa ligne dans `STATIONS`, dans `stations.ts`.
+- **Changer une réplique** : dans `jeu/histoire.ts`. Le troisième élément est l'émotion de la personne qui parle.
+- **Inventer une émotion** : ajouter une ligne au tableau `EMO` de `personnages/expressions.ts`, puis l'utiliser dans une réplique.
+- **Repeindre la ville** : modifier les couleurs de `PALETTES` dans `ville/outils.ts`.
+- **Changer une station** : modifier sa ligne dans `STATIONS`, dans `transports/metro/catalogue.ts`.
 - **Voir le coût d'un effet** : comparer `?image=0` et `?image=2` à la fin de l'adresse.
 
 ## Les types, à quoi ça sert
@@ -90,8 +97,8 @@ Le mot `any` signifie « nature non précisée ». Il en reste, surtout pour les
 - **Repère** : `x` vers l'est, `z` vers le sud, `y` vers le haut, en mètres. L'origine est la place de la Mairie.
 - **Cap** : un angle en radians. À 0, on regarde vers le sud ; l'avant vaut `(sin cap, cos cap)`.
 - **Point** : `[x, z]`, vu du ciel. Un contour est une liste de points.
-- **Noms courts** : dans les formules, on garde les habitudes du calcul (`x`, `z`, `u`, `v`, `i`, `L` pour une longueur). Leur sens est donné dans le commentaire de la fonction ou dans `types.ts`.
-- **Lettres des données** : les fichiers de `data/` utilisent des clés d'une lettre pour rester légers (`p` pour les points, `k` pour la sorte). `types.ts` les traduit.
+- **Noms courts** : dans les formules, on garde les habitudes du calcul (`x`, `z`, `u`, `v`, `i`, `L` pour une longueur). Leur sens est donné dans le commentaire de la fonction ou dans `commun/types.ts`.
+- **Lettres des données** : les fichiers de `data/` utilisent des clés d'une lettre pour rester légers (`p` pour les points, `k` pour la sorte). `commun/types.ts` les traduit.
 
 ## Petit glossaire
 

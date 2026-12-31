@@ -52,7 +52,7 @@ globalThis.fetch = async (u) => ({
 const out = path.join(os.tmpdir(), 'galette-' + process.pid + '.mjs');
 await build({
   stdin: {
-    contents: "export{City}from'./src/city.ts';export{makeMaterials}from'./src/textures.ts'",
+    contents: "export{City}from'./src/ville/ville.ts';export{makeMaterials}from'./src/image/textures.ts'",
     resolveDir: base,
   },
   bundle: true,

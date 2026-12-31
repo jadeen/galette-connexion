@@ -1,4 +1,4 @@
-// trace(i0, i1) : cherche, station par station, où poser chaque bouche et par où passe son couloir. Le résultat est recopié dans src/acces.ts.
+// trace(i0, i1) : cherche, station par station, où poser chaque bouche et par où passe son couloir. Le résultat est recopié dans src/transports/metro/acces.ts.
 window.trace = async (i0, i1) => {
   const g = __g,
     M = g.metro,

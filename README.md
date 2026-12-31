@@ -44,29 +44,14 @@ npm start
 
 `npm run build` vérifie d'abord les types (`npm run types` pour ne faire que cela), puis assemble le jeu en une seule page. Le jeu est alors sur http://localhost:5188/galette-connexion.html. Chaque envoi sur `main` le redéploie sur GitHub Pages.
 
-- `src/city.ts` : construction de la ville
-- `src/places.ts` : monuments et halles
-- `src/bays.ts` : dessin de chaque travée de façade, partagé par les textures (vue de loin) et le relief (vue de près)
-- `src/relief.ts` : volumes des façades autour du joueur (encadrements, volets, colombages, balcons, auvents)
-- `src/film.ts` : image finale façon film d'animation (ombres de contact, halo, flou, étalonnage)
-- `src/people.ts` : personnages (visages et émotions, mains, garde-robe, démarches)
-- `src/qualite.ts` : niveaux de qualité d'image
-- `src/tactile.ts` : commandes au doigt
-- `src/quartiers.ts` : téléchargement des bâtiments par secteurs de 1 km et construction par carrés de 256 m autour du joueur
-- `src/gare.ts` : gare, trains et Roazhon Park
-- `src/geo.ts` : boîtes aux arêtes arrondies
-- `src/chezy.ts` : boulevard de Chézy et rue de Dinan, dessinés d'après les photos de rue de [Panoramax](https://panoramax.fr)
-- `src/star.ts` : heure de Rennes, horaires, lecture du direct (GTFS-RT)
-- `src/metro.ts` : axes, viaducs, stations, rames et trajets
-- `src/couloirs.ts`, `src/acces.ts`, `src/tranchee.ts` : escaliers, couloirs et trous dans le sol qui relient la rue aux stations
-- `src/stations.ts` : architecture et matières de chaque station
-- `src/reseau.ts` : bus, arrêts, vélos, fiches horaires et réseau sur la carte
-- `src/actors.ts` : véhicules
-- `src/story.ts` : mission et dialogues
-- `src/republique.ts` : place de la République
-- `src/textures.ts`, `src/audio.ts` : matières et sons, fabriqués par le code
-- `src/types.ts` : vocabulaire commun
-- `src/main.ts` : boucle de jeu
+- `src/main.ts` : point de départ
+- `src/jeu/` : démarrage, boucle, joueur, conduite, circulation, histoire, commandes, cartes
+- `src/ville/` : construction de la ville et chargement par quartiers autour du joueur
+- `src/lieux/` : monuments, halles, place de la République, gare, et boulevard de Chézy d'après les photos de rue de [Panoramax](https://panoramax.fr)
+- `src/personnages/` : corps, animation, émotions et garde-robe
+- `src/transports/` : heure de Rennes, horaires et direct (GTFS-RT), bus, vélos ; métro dans `metro/`
+- `src/image/` : textures, effets de film, qualité d'image
+- `src/commun/` : types, boîtes aux arêtes arrondies, sons
 - `tools/map.mjs` : conversion des exports OpenStreetMap (non inclus) en `data/plan.json` (rues, eau, parcs) et `data/secteurs/` (bâtiments, arbres, commerces)
 - `tools/star.mjs` : horaires officiels du réseau STAR vers `data/star/`
 - `tools/metro.mjs` : tracé du métro et bouches (OpenStreetMap) vers `data/metro.json`
