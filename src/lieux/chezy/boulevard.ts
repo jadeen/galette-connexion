@@ -292,6 +292,37 @@ export function chezyLife(city: City) {
             city.sd(x, z, { ax: r.pts[i - 1][0], az: r.pts[i - 1][1], bx: p[0], bz: p[1] }) < r.w / 2 + 2,
         ),
     );
+  bordures(avance, city, pres, B, peinture);
+  eclairage(avance, city, L, peinture);
+  avance(
+    longe(
+      ligne([
+        [-556.7, -322.7],
+        [-559.5, -335],
+        [-560.4, -350],
+        [-559.3, -362.2],
+        [-556.5, -375.3],
+        [-551.7, -388],
+        [-542, -412],
+      ]),
+      -4.3,
+    ),
+    4.5,
+    ({ o }) => {
+      C.push([o[0], 0, o[1], R(), 1]);
+    },
+  );
+  city.inst(boiteArrondie(0.28, 0.45, 0.28).translate(0, 0.22, 0), peinture(0x9c968a), C);
+}
+
+/** Les bordures de pierre le long des pistes. */
+function bordures(
+  avance: (p: Point[], d: number, fn: (...a: any[]) => any) => void,
+  city: City,
+  pres: (x: number, z: number) => boolean,
+  B: any[],
+  peinture: (c: THREE.ColorRepresentation, o?: any) => THREE.MeshStandardMaterial,
+) {
   const bord = (p: Point[], d: number) =>
     avance(longe(p, d), 2, ({ o, t }) => {
       if (chezyD(city, ...(o as Point)) > 2.45 && !pres(...(o as Point)))
@@ -300,6 +331,15 @@ export function chezyLife(city: City) {
   bord(PISTE, -1.35);
   bord(PISTE_SUD, -1.4);
   city.inst(boiteArrondie(2.02, 0.2, 0.34).translate(0, 0.12, 0), peinture(0xb9b4a8), B);
+}
+
+/** Les lampadaires des pistes et de l’allée. */
+function eclairage(
+  avance: (p: Point[], d: number, fn: (...a: any[]) => any) => void,
+  city: City,
+  L: any[],
+  peinture: (c: THREE.ColorRepresentation, o?: any) => THREE.MeshStandardMaterial,
+) {
   const lampadaire = (p: Point[], d: number, e: number) =>
     avance(longe(p, d), e, ({ o, n }) => {
       if (city.inWater(...(o as Point)) || city.inBuilding(...(o as Point))) return;
@@ -323,23 +363,4 @@ export function chezyLife(city: City) {
   );
   city.inst(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 10).translate(0, 8.36, 1.5), city.M.lamp, L, false);
   city.lamps.push(...L);
-  avance(
-    longe(
-      ligne([
-        [-556.7, -322.7],
-        [-559.5, -335],
-        [-560.4, -350],
-        [-559.3, -362.2],
-        [-556.5, -375.3],
-        [-551.7, -388],
-        [-542, -412],
-      ]),
-      -4.3,
-    ),
-    4.5,
-    ({ o }) => {
-      C.push([o[0], 0, o[1], R(), 1]);
-    },
-  );
-  city.inst(boiteArrondie(0.28, 0.45, 0.28).translate(0, 0.22, 0), peinture(0x9c968a), C);
 }

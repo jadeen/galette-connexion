@@ -64,6 +64,30 @@ export function ascenseur(K: Kit, city: City, contour: Point[], style: any, bati
     B1 = rvb('#c9b291').map((v) => v * 1.55),
     B2 = rvb('#bfa885').map((v) => v * 1.5),
     INOX = rvb('#d5dade');
+  const nom = peintPanneaux(city, ouest, sens);
+  coquesDeMetal({ w, cx, cz, e, H, K, B1, B2 });
+  facesVitrees({ cx, w, cz, ouest, K, e, H, INOX, nom });
+  K.box({ o: [cx, cz], t: [1, 0], n: [0, 1] }, w * 2 + 0.1, 0.1, e * 2, 0, H - 0.12, 0, 'uni', INOX);
+  K.box({ o: [cx, cz], t: [1, 0], n: [0, 1] }, 0.9, 0.12, 0.9, 0, 0.02, 0, 'uni', INOX);
+}
+
+/** Ce que les étapes de ascenseur se partagent. Chacune ne reçoit que ce dont elle a besoin. */
+interface PartageAscenseur {
+  w?: 1.32;
+  cx?: number;
+  cz?: number;
+  e?: 1.05;
+  H?: 5.3;
+  K?: Kit;
+  B1?: number[];
+  B2?: number[];
+  ouest?: boolean;
+  INOX?: Teinte;
+  nom?: string;
+}
+
+/** Peint le disque et les panneaux de l’ascenseur. */
+function peintPanneaux(city: City, ouest: boolean, sens: 'La Poterie' | 'Kennedy') {
   if (!city.M.disque) {
     const c = mk(256, 256),
       g = c.getContext('2d');
@@ -97,6 +121,11 @@ export function ascenseur(K: Kit, city: City, contour: Point[], style: any, bati
   ).m as Matiere;
   city.M.nomRep ||= panneau(512, 110, '#20307c', [['République', 78, '#fff', 58, 256, 'center', 800]])
     .m as Matiere;
+  return nom;
+}
+
+/** Les deux coques de métal bronze. */
+function coquesDeMetal({ w, cx, cz, e, H, K, B1, B2 }: PartageAscenseur) {
   for (const s of [-1, 1]) {
     const n = 7,
       R = 2.1,
@@ -169,6 +198,10 @@ export function ascenseur(K: Kit, city: City, contour: Point[], style: any, bati
       NEUTRE,
     );
   }
+}
+
+/** Les faces vitrées, dont la porte. */
+function facesVitrees({ cx, w, cz, ouest, K, e, H, INOX, nom }: PartageAscenseur) {
   for (const s of [-1, 1]) {
     // faces vitrées ; la porte regarde le milieu de la place
     const f: Repere = { o: [cx + s * w, cz], t: [0, -s], n: [s, 0] },
@@ -205,8 +238,6 @@ export function ascenseur(K: Kit, city: City, contour: Point[], style: any, bati
     plan('disque', 1, 1, 3.65, 0.07);
     plan('nomRep', 1.3, 0.28, 3.18, 0.07);
   }
-  K.box({ o: [cx, cz], t: [1, 0], n: [0, 1] }, w * 2 + 0.1, 0.1, e * 2, 0, H - 0.12, 0, 'uni', INOX);
-  K.box({ o: [cx, cz], t: [1, 0], n: [0, 1] }, 0.9, 0.12, 0.9, 0, 0.02, 0, 'uni', INOX);
 }
 export function kiosque(K: Kit, contour: Point[], teinte: Teinte) {
   for (const P of paths(contour)) {

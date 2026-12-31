@@ -292,6 +292,11 @@ function stade(city: City) {
   tribune(glo(0, -38.5), oppose(STADE.v as Point), 106, 21, 13, 'ROAZHON PARK');
   tribune(glo(59, 0), STADE.u as Point, 66, 21, 12, 'STADE RENNAIS');
   tribune(glo(-59, 0), oppose(STADE.u as Point), 66, 21, 12, 'STADE RENNAIS');
+  terrain(city, ins, K);
+}
+
+/** Le terrain, ses lignes et les buts. */
+function terrain(city: City, ins: (p: Point, y: number) => number[], K: Kit) {
   // terrain, lignes et buts
   const X = 52,
     Z = 33.5,

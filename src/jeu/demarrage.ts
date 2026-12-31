@@ -56,6 +56,21 @@ export async function boot() {
       if (monde.city.inWater(c.x + a, c.z + b)) return true;
     return false;
   };
+  creeJoueur();
+  const { libre, marche, lieux } = placePersonnages();
+  placeVehicules(libre, marche, lieux);
+  semeGalettes(planVille, libre);
+  mkBirds();
+  mkFolk();
+  brancheTransports();
+  await premiereImage();
+  $('load').hidden = true;
+  $('menu').hidden = false;
+  requestAnimationFrame(loop);
+}
+
+/** Crée Nolwenn, place de la Mairie. */
+function creeJoueur() {
   monde.joueur = new Person(
     {
       skin: '#ffc9a0',
@@ -85,6 +100,10 @@ export async function boot() {
   safe.x = monde.joueur.x;
   safe.z = monde.joueur.z;
   vue.cap = monde.joueur.yaw;
+}
+
+/** Place les personnages de l'histoire, et rend les lieux de la mission. */
+function placePersonnages() {
   const libre = (x: number, z: number, rayon: number): any => monde.city.free(x, z, rayon),
     marche = libre(-316, -158, 2.6),
     lieux: Record<string, any> = (partie.places = {
@@ -202,6 +221,15 @@ export async function boot() {
     lieux.parl.z,
     0,
   );
+  return { libre, marche, lieux };
+}
+
+/** Gare la camionnette de Mado et les autres voitures. */
+function placeVehicules(
+  libre: (x: number, z: number, rayon: number) => any,
+  marche: any,
+  lieux: Record<string, any>,
+) {
   const s1 = libre(50, 14, 2.4),
     v0 = libre(marche.x + 11, marche.z + 4, 2.7);
   newCar('citadine', '#e3b52c', s1.x, s1.z, -1.9);
@@ -231,6 +259,10 @@ export async function boot() {
     const o = libre(x, z, 2.4);
     newCar(t, c, o.x, o.z, y);
   }
+}
+
+/** Répartit les 40 galettes dorées : 20 dans le centre, les autres dans toute la ville. */
+function semeGalettes(planVille: any, libre: (x: number, z: number, rayon: number) => any) {
   const Q = rng(2029),
     bord = pair(planVille.lim);
   let n = 0;
@@ -254,8 +286,10 @@ export async function boot() {
     scene.add(m);
     golds.push({ ...o, m, i, got });
   }
-  mkBirds();
-  mkFolk();
+}
+
+/** Crée le métro et les bus, en leur prêtant de quoi agir sur le jeu. */
+function brancheTransports() {
   {
     const o = {
       cam,
@@ -298,7 +332,10 @@ export async function boot() {
     monde.reseau = new Reseau(o);
     star.charge().catch((e) => console.warn('Horaires STAR indisponibles', e));
   }
+}
 
+/** Calcule une première image derrière l'écran de chargement. */
+async function premiereImage() {
   // Première image calculée d'avance, derrière l'écran de chargement, pour éviter une saccade au départ.
   for (let i = 0; i < Math.min(24, niveau().foule); i++) spawnPed();
   step(0.016);
@@ -309,7 +346,4 @@ export async function boot() {
   monde.metro.batitBouche(monde.metro.bouches[0]);
   monde.metro.batitBouche(monde.metro.bouches[2]);
   await rendu.compileAsync(scene, cam).catch(() => {});
-  $('load').hidden = true;
-  $('menu').hidden = false;
-  requestAnimationFrame(loop);
 }

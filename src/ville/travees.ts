@@ -141,116 +141,19 @@ export function travee(style: string, i: number, j: number): { id: string | numb
   const numero = +style.slice(-1),
     genre = style.replace(/\d$/, '');
   if (genre == 'timber') {
-    const c = BOIS[numero],
-      L = nuance(c, 1.12),
-      v = (i + j) % 3,
-      p = [...fenetre(128, 74, 104, 150, { b: 9, st: L, ny: 3, fleurs: v == 1, lit: 0.55 })]; // pans de bois
-    p.push(
-      plaque(0, 0, 256, 26, 0.24, c),
-      plaque(0, 318, 256, 23, 0.19, c),
-      plaque(18, 26, 21, 292, 0.15, L),
-      plaque(217, 26, 21, 292, 0.15, L),
-      plaque(39, 250, 178, 15, 0.11, c),
-      plaque(39, 42, 178, 12, 0.11, c),
-    );
-    if (v == 0)
-      p.push(
-        poutre(39, 316, 82, 266, 15, 0.09, L),
-        poutre(217, 316, 174, 266, 15, 0.09, L),
-        plaque(120, 265, 16, 53, 0.09, L),
-      );
-    if (v == 1) p.push(poutre(42, 312, 214, 268, 14, 0.08, L), poutre(214, 312, 42, 268, 14, 0.1, L));
-    if (v == 2) for (const x of [66, 96, 146, 176]) p.push(plaque(x, 265, 14, 53, 0.09, L));
-    for (const x of [18, 82, 146, 217]) p.push(plaque(x, 322, 21, 19, 0.38, nuance(c, 0.8)));
-    return { id: v, parts: p };
+    return traveePansDeBois(numero, i, j);
   }
   if (genre == 'stone') {
-    const b = j == 1 || i % 4 == 2 ? 1 : 0;
-    return {
-      id: b,
-      parts: [
-        plaque(0, 0, 256, 20, 0.16, '#fff0c8'),
-        ...fenetre(128, 76, 100, 214, { key: 1, b: 17, ny: 4, balcon: b, st: '#fff3d2' }),
-        ...eclats('#ecd193', [
-          [4, 60, 42, 28],
-          [214, 128, 40, 28],
-          [2, 226, 34, 28],
-          [220, 286, 34, 26],
-        ]),
-      ],
-    };
+    return traveePierre(j, i);
   }
   if (genre == 'plaster') {
-    const v = (i + j * 2) % 4;
-    return {
-      id: v,
-      parts: [
-        plaque(0, 0, 256, 13, 0.1, '#ffdf9f'),
-        ...fenetre(128, 88, 92, 180, {
-          volet: v == 3 ? null : VOLET[numero],
-          fleurs: v == 1,
-          key: v == 3,
-          b: v == 3 ? 18 : 12,
-        }),
-        ...(v == 2
-          ? eclats('#d9683f', [
-              [2, 294, 32, 15],
-              [38, 294, 32, 15],
-              [18, 312, 32, 15],
-              [54, 312, 32, 15],
-              [2, 276, 30, 15],
-            ])
-          : v == 3
-            ? eclats('#d9683f', [
-                [206, 34, 32, 15],
-                [190, 52, 32, 15],
-                [226, 52, 26, 15],
-                [208, 70, 32, 15],
-              ])
-            : []),
-      ],
-    };
+    return traveeEnduit(i, j, numero);
   }
   if (genre == 'brick') {
-    const b = j == 1 ? 1 : 0;
-    return {
-      id: b,
-      parts: [
-        plaque(0, 0, 256, 22, 0.17, '#ffe6ab'),
-        ...fenetre(128, 84, 102, 196, { key: 1, b: 18, st: '#ffe6ab', ny: 3, balcon: b }),
-        ...eclats('#ee7f52', [
-          [8, 70, 38, 17],
-          [30, 91, 38, 17],
-          [206, 196, 38, 17],
-          [188, 217, 38, 17],
-          [212, 238, 38, 17],
-          [6, 290, 38, 17],
-        ]),
-      ],
-    };
+    return traveeBrique(j);
   }
   if (genre == 'modern') {
-    const b = (i + j) % 2,
-      c = ['#ff9a4d', '#4fb7c9'][j % 2];
-    return {
-      id: b + ' ' + (j % 2),
-      parts: [
-        plaque(0, 0, 256, 34, 0.22, '#cfcbdc'),
-        { g: [34, 92, 188, 168, 2, 1], f: '#fff' },
-        plaque(22, 78, 212, 14, 0.16, '#fff'),
-        plaque(22, 92, 12, 168, 0.16, '#fff'),
-        plaque(222, 92, 12, 168, 0.16, '#fff'),
-        plaque(22, 260, 212, 14, 0.24, '#fff'),
-        ...(b
-          ? [
-              plaque(14, 196, 228, 92, 0.1, c, 0.85),
-              plaque(14, 288, 228, 14, 0.95, '#cfcbdc'),
-              plaque(14, 196, 9, 92, 0.85, c),
-              plaque(233, 196, 9, 92, 0.85, c),
-            ]
-          : []),
-      ],
-    };
+    return traveeModerne(i, j);
   }
   if (genre == 'g_modern')
     return {
@@ -264,105 +167,247 @@ export function travee(style: string, i: number, j: number): { id: string | numb
       ],
     };
   if (genre == 'g_stone') {
-    const c = ['#c4b49c', '#dcc394'][numero],
-      s = '#fff0cd',
-      p = [plaque(0, 0, 256, 28, 0.22, s), plaque(0, 462, 256, 50, 0.15, nuance(c, 0.88))];
-    if (i == 1) {
-      const d = ['#c8402f', '#2a8c86'][numero];
-      p.push(
-        plaque(66, 100, 124, 412, 0.02, d),
-        { g: [76, 110, 104, 62, 3, 1], f: '#fff6e2', lit: 1 },
-        plaque(44, 84, 22, 428, 0.2, s),
-        plaque(190, 84, 22, 428, 0.2, s),
-        plaque(36, 58, 184, 30, 0.3, s),
-        plaque(116, 48, 24, 46, 0.36, nuance(s, 0.93)),
-        plaque(60, 494, 136, 18, 0.5, nuance(c, 1.05)),
-      );
-      for (const x of [78, 134])
-        for (const y of [186, 332]) p.push(plaque(x, y, 44, 128, 0.07, nuance(d, 1.22)));
-      p.push(boule(124, 330, 7, 0.1, '#ffd23f'));
-    } else
-      p.push(
-        ...fenetre(128, 136, 102, 240, { b: 19, key: 1, st: s, ny: 4 }),
-        ...eclats(nuance(c, 1.1), [
-          [4, 60, 58, 40],
-          [196, 108, 56, 40],
-          [2, 250, 48, 40],
-          [208, 330, 46, 40],
-          [70, 412, 74, 40],
-        ]),
-      );
-    return { id: i == 1 ? 1 : 0, parts: p };
+    return rezDePierre(numero, i);
   }
   if (genre == 'g_shop') {
-    const [, c, w] = SHOPS[i],
-      p = [
-        plaque(0, 0, 512, 16, 0.34, c),
-        plaque(0, 16, 14, 496, 0.24, c),
-        plaque(498, 16, 14, 496, 0.24, c),
-        plaque(14, 108, 484, 12, 0.16, c),
-      ];
-    for (const x of [40, 322])
-      p.push(
-        { g: [x, 140, 150, 296, 1, 1], f: c, lit: 1 },
-        plaque(x - 12, 128, 12, 330, 0.15, c),
-        plaque(x + 150, 128, 12, 330, 0.15, c),
-        plaque(x - 14, 436, 178, 18, 0.3, nuance(c, 1.15)),
-        plaque(x - 6, 458, 162, 54, 0.12, w),
-      );
-    p.push(
-      plaque(212, 128, 88, 384, 0.02, w),
-      { g: [226, 146, 60, 220, 1, 2], f: c, lit: 1 },
-      plaque(226, 386, 60, 100, 0.07, c),
-      boule(292, 340, 7, 0.12, '#ffd23f'),
-      { awn: [18, 118, 476, 1.25], x: 18, y: 118, w: 476, h: 34, d: 0, c },
-    );
-    return { id: i, parts: p };
+    return vitrine(i);
   }
   if (genre == 'grand') {
-    const c = '#fff1cc',
-      p = [
-        plaque(0, 0, 256, 34, 0.4, c),
-        plaque(0, 34, 256, 16, 0.22, '#eed39a'),
-        { g: [70, 124, 116, 318, 2, 4], arc: 58 },
-      ];
-    for (const x of [-22, 234])
-      p.push(
-        plaque(x, 72, 44, 440, 0.3, c),
-        plaque(x - 7, 50, 58, 24, 0.42, c),
-        plaque(x - 7, 486, 58, 26, 0.42, c),
-      );
-    p.push(
-      plaque(50, 176, 20, 266, 0.18, c),
-      plaque(186, 176, 20, 266, 0.18, c),
-      poutre(56, 184, 80, 122, 20, 0.18, c),
-      poutre(78, 126, 130, 106, 20, 0.19, c),
-      poutre(126, 106, 178, 126, 20, 0.18, c),
-      poutre(176, 122, 200, 184, 20, 0.19, c),
-      plaque(116, 88, 24, 40, 0.3, c),
-      plaque(56, 442, 144, 18, 0.4, c),
-    );
-    for (let q = 0; q < 6; q++) p.push(plaque(64 + q * 23, 392, 12, 50, 0.14, c, 0.18));
-    p.push(plaque(58, 380, 140, 13, 0.22, c, 0.14));
-    return { id: 0, parts: p };
+    return traveeGrandEdifice();
   }
   if (genre == 'church') {
-    const c = '#e6d8be',
-      p = [
-        plaque(0, 0, 512, 40, 0.5, c),
-        plaque(-34, 60, 68, 964, 0.85, c),
-        plaque(-44, 640, 88, 384, 1.15, '#d6c6aa'),
-        plaque(478, 60, 68, 964, 0.85, c),
-        plaque(468, 640, 88, 384, 1.15, '#d6c6aa'),
-        plaque(162, 330, 26, 470, 0.28, c),
-        plaque(324, 330, 26, 470, 0.28, c),
-        poutre(175, 336, 200, 200, 26, 0.28, c),
-        poutre(196, 214, 262, 126, 26, 0.29, c),
-        poutre(250, 126, 316, 214, 26, 0.28, c),
-        poutre(312, 200, 337, 336, 26, 0.29, c),
-        plaque(150, 800, 212, 30, 0.5, c),
-      ];
-    return { id: 0, parts: p };
+    return traveeEglise();
   }
   return { id: 0, parts: [] };
+}
+
+/** Maison à pans de bois. */
+function traveePansDeBois(numero: number, i: number, j: number) {
+  const c = BOIS[numero],
+    L = nuance(c, 1.12),
+    v = (i + j) % 3,
+    p = [...fenetre(128, 74, 104, 150, { b: 9, st: L, ny: 3, fleurs: v == 1, lit: 0.55 })]; // pans de bois
+  p.push(
+    plaque(0, 0, 256, 26, 0.24, c),
+    plaque(0, 318, 256, 23, 0.19, c),
+    plaque(18, 26, 21, 292, 0.15, L),
+    plaque(217, 26, 21, 292, 0.15, L),
+    plaque(39, 250, 178, 15, 0.11, c),
+    plaque(39, 42, 178, 12, 0.11, c),
+  );
+  if (v == 0)
+    p.push(
+      poutre(39, 316, 82, 266, 15, 0.09, L),
+      poutre(217, 316, 174, 266, 15, 0.09, L),
+      plaque(120, 265, 16, 53, 0.09, L),
+    );
+  if (v == 1) p.push(poutre(42, 312, 214, 268, 14, 0.08, L), poutre(214, 312, 42, 268, 14, 0.1, L));
+  if (v == 2) for (const x of [66, 96, 146, 176]) p.push(plaque(x, 265, 14, 53, 0.09, L));
+  for (const x of [18, 82, 146, 217]) p.push(plaque(x, 322, 21, 19, 0.38, nuance(c, 0.8)));
+  return { id: v, parts: p };
+}
+
+/** Immeuble de pierre. */
+function traveePierre(j: number, i: number) {
+  const b = j == 1 || i % 4 == 2 ? 1 : 0;
+  return {
+    id: b,
+    parts: [
+      plaque(0, 0, 256, 20, 0.16, '#fff0c8'),
+      ...fenetre(128, 76, 100, 214, { key: 1, b: 17, ny: 4, balcon: b, st: '#fff3d2' }),
+      ...eclats('#ecd193', [
+        [4, 60, 42, 28],
+        [214, 128, 40, 28],
+        [2, 226, 34, 28],
+        [220, 286, 34, 26],
+      ]),
+    ],
+  };
+}
+
+/** Façade enduite. */
+function traveeEnduit(i: number, j: number, numero: number) {
+  const v = (i + j * 2) % 4;
+  return {
+    id: v,
+    parts: [
+      plaque(0, 0, 256, 13, 0.1, '#ffdf9f'),
+      ...fenetre(128, 88, 92, 180, {
+        volet: v == 3 ? null : VOLET[numero],
+        fleurs: v == 1,
+        key: v == 3,
+        b: v == 3 ? 18 : 12,
+      }),
+      ...(v == 2
+        ? eclats('#d9683f', [
+            [2, 294, 32, 15],
+            [38, 294, 32, 15],
+            [18, 312, 32, 15],
+            [54, 312, 32, 15],
+            [2, 276, 30, 15],
+          ])
+        : v == 3
+          ? eclats('#d9683f', [
+              [206, 34, 32, 15],
+              [190, 52, 32, 15],
+              [226, 52, 26, 15],
+              [208, 70, 32, 15],
+            ])
+          : []),
+    ],
+  };
+}
+
+/** Façade de brique. */
+function traveeBrique(j: number) {
+  const b = j == 1 ? 1 : 0;
+  return {
+    id: b,
+    parts: [
+      plaque(0, 0, 256, 22, 0.17, '#ffe6ab'),
+      ...fenetre(128, 84, 102, 196, { key: 1, b: 18, st: '#ffe6ab', ny: 3, balcon: b }),
+      ...eclats('#ee7f52', [
+        [8, 70, 38, 17],
+        [30, 91, 38, 17],
+        [206, 196, 38, 17],
+        [188, 217, 38, 17],
+        [212, 238, 38, 17],
+        [6, 290, 38, 17],
+      ]),
+    ],
+  };
+}
+
+/** Immeuble moderne. */
+function traveeModerne(i: number, j: number) {
+  const b = (i + j) % 2,
+    c = ['#ff9a4d', '#4fb7c9'][j % 2];
+  return {
+    id: b + ' ' + (j % 2),
+    parts: [
+      plaque(0, 0, 256, 34, 0.22, '#cfcbdc'),
+      { g: [34, 92, 188, 168, 2, 1], f: '#fff' },
+      plaque(22, 78, 212, 14, 0.16, '#fff'),
+      plaque(22, 92, 12, 168, 0.16, '#fff'),
+      plaque(222, 92, 12, 168, 0.16, '#fff'),
+      plaque(22, 260, 212, 14, 0.24, '#fff'),
+      ...(b
+        ? [
+            plaque(14, 196, 228, 92, 0.1, c, 0.85),
+            plaque(14, 288, 228, 14, 0.95, '#cfcbdc'),
+            plaque(14, 196, 9, 92, 0.85, c),
+            plaque(233, 196, 9, 92, 0.85, c),
+          ]
+        : []),
+    ],
+  };
+}
+
+/** Rez-de-chaussée de pierre. */
+function rezDePierre(numero: number, i: number) {
+  const c = ['#c4b49c', '#dcc394'][numero],
+    s = '#fff0cd',
+    p = [plaque(0, 0, 256, 28, 0.22, s), plaque(0, 462, 256, 50, 0.15, nuance(c, 0.88))];
+  if (i == 1) {
+    const d = ['#c8402f', '#2a8c86'][numero];
+    p.push(
+      plaque(66, 100, 124, 412, 0.02, d),
+      { g: [76, 110, 104, 62, 3, 1], f: '#fff6e2', lit: 1 },
+      plaque(44, 84, 22, 428, 0.2, s),
+      plaque(190, 84, 22, 428, 0.2, s),
+      plaque(36, 58, 184, 30, 0.3, s),
+      plaque(116, 48, 24, 46, 0.36, nuance(s, 0.93)),
+      plaque(60, 494, 136, 18, 0.5, nuance(c, 1.05)),
+    );
+    for (const x of [78, 134])
+      for (const y of [186, 332]) p.push(plaque(x, y, 44, 128, 0.07, nuance(d, 1.22)));
+    p.push(boule(124, 330, 7, 0.1, '#ffd23f'));
+  } else
+    p.push(
+      ...fenetre(128, 136, 102, 240, { b: 19, key: 1, st: s, ny: 4 }),
+      ...eclats(nuance(c, 1.1), [
+        [4, 60, 58, 40],
+        [196, 108, 56, 40],
+        [2, 250, 48, 40],
+        [208, 330, 46, 40],
+        [70, 412, 74, 40],
+      ]),
+    );
+  return { id: i == 1 ? 1 : 0, parts: p };
+}
+
+/** Rez-de-chaussée de commerce. */
+function vitrine(i: number) {
+  const [, c, w] = SHOPS[i],
+    p = [
+      plaque(0, 0, 512, 16, 0.34, c),
+      plaque(0, 16, 14, 496, 0.24, c),
+      plaque(498, 16, 14, 496, 0.24, c),
+      plaque(14, 108, 484, 12, 0.16, c),
+    ];
+  for (const x of [40, 322])
+    p.push(
+      { g: [x, 140, 150, 296, 1, 1], f: c, lit: 1 },
+      plaque(x - 12, 128, 12, 330, 0.15, c),
+      plaque(x + 150, 128, 12, 330, 0.15, c),
+      plaque(x - 14, 436, 178, 18, 0.3, nuance(c, 1.15)),
+      plaque(x - 6, 458, 162, 54, 0.12, w),
+    );
+  p.push(
+    plaque(212, 128, 88, 384, 0.02, w),
+    { g: [226, 146, 60, 220, 1, 2], f: c, lit: 1 },
+    plaque(226, 386, 60, 100, 0.07, c),
+    boule(292, 340, 7, 0.12, '#ffd23f'),
+    { awn: [18, 118, 476, 1.25], x: 18, y: 118, w: 476, h: 34, d: 0, c },
+  );
+  return { id: i, parts: p };
+}
+
+/** Grand édifice. */
+function traveeGrandEdifice() {
+  const c = '#fff1cc',
+    p = [
+      plaque(0, 0, 256, 34, 0.4, c),
+      plaque(0, 34, 256, 16, 0.22, '#eed39a'),
+      { g: [70, 124, 116, 318, 2, 4], arc: 58 },
+    ];
+  for (const x of [-22, 234])
+    p.push(
+      plaque(x, 72, 44, 440, 0.3, c),
+      plaque(x - 7, 50, 58, 24, 0.42, c),
+      plaque(x - 7, 486, 58, 26, 0.42, c),
+    );
+  p.push(
+    plaque(50, 176, 20, 266, 0.18, c),
+    plaque(186, 176, 20, 266, 0.18, c),
+    poutre(56, 184, 80, 122, 20, 0.18, c),
+    poutre(78, 126, 130, 106, 20, 0.19, c),
+    poutre(126, 106, 178, 126, 20, 0.18, c),
+    poutre(176, 122, 200, 184, 20, 0.19, c),
+    plaque(116, 88, 24, 40, 0.3, c),
+    plaque(56, 442, 144, 18, 0.4, c),
+  );
+  for (let q = 0; q < 6; q++) p.push(plaque(64 + q * 23, 392, 12, 50, 0.14, c, 0.18));
+  p.push(plaque(58, 380, 140, 13, 0.22, c, 0.14));
+  return { id: 0, parts: p };
+}
+
+/** Église. */
+function traveeEglise() {
+  const c = '#e6d8be',
+    p = [
+      plaque(0, 0, 512, 40, 0.5, c),
+      plaque(-34, 60, 68, 964, 0.85, c),
+      plaque(-44, 640, 88, 384, 1.15, '#d6c6aa'),
+      plaque(478, 60, 68, 964, 0.85, c),
+      plaque(468, 640, 88, 384, 1.15, '#d6c6aa'),
+      plaque(162, 330, 26, 470, 0.28, c),
+      plaque(324, 330, 26, 470, 0.28, c),
+      poutre(175, 336, 200, 200, 26, 0.28, c),
+      poutre(196, 214, 262, 126, 26, 0.29, c),
+      poutre(250, 126, 316, 214, 26, 0.28, c),
+      poutre(312, 200, 337, 336, 26, 0.29, c),
+      plaque(150, 800, 212, 30, 0.5, c),
+    ];
+  return { id: 0, parts: p };
 }

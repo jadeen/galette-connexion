@@ -17,6 +17,7 @@ import { fosse } from '../transports/metro/tranchee.js';
 import { emprise } from '../transports/metro/lignes.js';
 import { enBoule } from '../lieux/republique/place.js';
 import type { Point } from '../commun/types.js';
+import type { Hasard } from '../commun/types.js';
 
 /** Côté d'un carré, puis d'un secteur, en mètres. */
 export const TQ = 256,
@@ -388,86 +389,8 @@ export const Quartiers = <T extends new (...a: any[]) => any>(Base: T) =>
         carre.T.push(l);
         this.addCirc(x, z, 0.28);
       }
-      // hors du centre, le plan n'a presque pas d'arbres : jardins semés dans les vides
-      carre.jardins = [];
-      const vides = this.sansJardin.filter(
-        (p: any) => p.x1 > carre.x && p.x0 < carre.x + TQ && p.z1 > carre.z && p.z0 < carre.z + TQ,
-      );
-      for (let i = 0; i < (carre.b.length < 40 ? 95 : 60); i++) {
-        const x = carre.x + hasard() * TQ,
-          z = carre.z + hasard() * TQ,
-          s = 0.7 + hasard() * 0.55;
-        if (
-          (x > -640 && x < 1050 && z > -590 && z < 545) ||
-          x < this.D.B[0] ||
-          x > this.D.B[2] ||
-          z < this.D.B[1] ||
-          z > this.D.B[3]
-        )
-          continue;
-        if (
-          !libre(x, z) ||
-          fosse(x, z, 0.5) ||
-          emprise(x, z, 2) ||
-          this.onRoad(x, z, 2.2) ||
-          this.push({ x, z }, 2) ||
-          vides.some((p: any) => this.dans(x, z, p)) ||
-          [...carre.rails].some((r) =>
-            r.some(
-              (p: any[], k: number) =>
-                k && this.sd(x, z, { ax: r[k - 1][0], az: r[k - 1][1], bx: p[0], bz: p[1] }) < 5,
-            ),
-          )
-        )
-          continue;
-        carre.jardins.push([x, z, 3.5 + hasard() * 5.5]);
-        if (hasard() < 0.72) {
-          const l = [x, 0, z, hasard() * 6, s];
-          carre.A[hasard() < 0.6 ? 0 : 1].push(l);
-          carre.T.push(l);
-          this.addCirc(x, z, 0.28);
-        }
-      }
-      for (const r of carre.roads) {
-        if (!/ary$|resid|living|pedestrian/.test(r.k) || r.b || r.t || r.lampes) continue;
-        let acc = 12,
-          sd = 1;
-        for (let i = 1; i < r.pts.length; i++) {
-          const a = r.pts[i - 1],
-            b = r.pts[i],
-            l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-          while (acc < l) {
-            const nx = (-(b[1] - a[1]) / l) * sd,
-              nz = ((b[0] - a[0]) / l) * sd,
-              d = r.w / 2 + 0.8,
-              x = a[0] + ((b[0] - a[0]) * acc) / l + nx * d,
-              z = a[1] + ((b[1] - a[1]) * acc) / l + nz * d;
-            acc += 27;
-            sd = -sd;
-            if (
-              cle(x, z) != carre.k ||
-              !libre(x, z) ||
-              fosse(x, z, 0.2) ||
-              this.onRoad(x, z, 0.1) ||
-              this.push({ x, z }, 0.5)
-            )
-              continue;
-            let pres = false;
-            this.near(this.lgrid, x, z, 14, (q: number[]) => {
-              if (Math.abs(q[0] - x) + Math.abs(q[2] - z) < 14) pres = true;
-            });
-            if (pres) continue;
-            const L = Object.assign([x, 0, z, Math.atan2(-nx, -nz), 1], { q: carre.q }),
-              k = Math.floor(x / 12) * 10007 + Math.floor(z / 12);
-            this.lamps.push(L);
-            if (!this.lgrid.has(k)) this.lgrid.set(k, []);
-            this.lgrid.get(k).push(L);
-            carre.lampes.push(L);
-            this.addCirc(x, z, 0.12);
-          }
-          acc -= l;
-        }
-      }
+      semeJardins(this, carre, hasard, libre);
+      poseLampadaires(this, carre, libre);
       for (const [a, b, nx, nz, L] of carre.terr) {
         const tx = (b[0] - a[0]) / L,
           tz = (b[1] - a[1]) / L,
@@ -505,3 +428,91 @@ export const Quartiers = <T extends new (...a: any[]) => any>(Base: T) =>
       return this.parks.some((p: any) => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1 && this.dans(x, z, p));
     }
   };
+
+/** Hors du centre, le plan n'a presque pas d'arbres : on sème des jardins dans les vides. */
+function semeJardins(ville: any, carre: any, hasard: Hasard, libre: (x: any, z: any) => boolean) {
+  // hors du centre, le plan n'a presque pas d'arbres : jardins semés dans les vides
+  carre.jardins = [];
+  const vides = ville.sansJardin.filter(
+    (p: any) => p.x1 > carre.x && p.x0 < carre.x + TQ && p.z1 > carre.z && p.z0 < carre.z + TQ,
+  );
+  for (let i = 0; i < (carre.b.length < 40 ? 95 : 60); i++) {
+    const x = carre.x + hasard() * TQ,
+      z = carre.z + hasard() * TQ,
+      s = 0.7 + hasard() * 0.55;
+    if (
+      (x > -640 && x < 1050 && z > -590 && z < 545) ||
+      x < ville.D.B[0] ||
+      x > ville.D.B[2] ||
+      z < ville.D.B[1] ||
+      z > ville.D.B[3]
+    )
+      continue;
+    if (
+      !libre(x, z) ||
+      fosse(x, z, 0.5) ||
+      emprise(x, z, 2) ||
+      ville.onRoad(x, z, 2.2) ||
+      ville.push({ x, z }, 2) ||
+      vides.some((p: any) => ville.dans(x, z, p)) ||
+      [...carre.rails].some((r) =>
+        r.some(
+          (p: any[], k: number) =>
+            k && ville.sd(x, z, { ax: r[k - 1][0], az: r[k - 1][1], bx: p[0], bz: p[1] }) < 5,
+        ),
+      )
+    )
+      continue;
+    carre.jardins.push([x, z, 3.5 + hasard() * 5.5]);
+    if (hasard() < 0.72) {
+      const l = [x, 0, z, hasard() * 6, s];
+      carre.A[hasard() < 0.6 ? 0 : 1].push(l);
+      carre.T.push(l);
+      ville.addCirc(x, z, 0.28);
+    }
+  }
+}
+
+/** Les réverbères le long des rues. */
+function poseLampadaires(ville: any, carre: any, libre: (x: any, z: any) => boolean) {
+  for (const r of carre.roads) {
+    if (!/ary$|resid|living|pedestrian/.test(r.k) || r.b || r.t || r.lampes) continue;
+    let acc = 12,
+      sd = 1;
+    for (let i = 1; i < r.pts.length; i++) {
+      const a = r.pts[i - 1],
+        b = r.pts[i],
+        l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      while (acc < l) {
+        const nx = (-(b[1] - a[1]) / l) * sd,
+          nz = ((b[0] - a[0]) / l) * sd,
+          d = r.w / 2 + 0.8,
+          x = a[0] + ((b[0] - a[0]) * acc) / l + nx * d,
+          z = a[1] + ((b[1] - a[1]) * acc) / l + nz * d;
+        acc += 27;
+        sd = -sd;
+        if (
+          cle(x, z) != carre.k ||
+          !libre(x, z) ||
+          fosse(x, z, 0.2) ||
+          ville.onRoad(x, z, 0.1) ||
+          ville.push({ x, z }, 0.5)
+        )
+          continue;
+        let pres = false;
+        ville.near(ville.lgrid, x, z, 14, (q: number[]) => {
+          if (Math.abs(q[0] - x) + Math.abs(q[2] - z) < 14) pres = true;
+        });
+        if (pres) continue;
+        const L = Object.assign([x, 0, z, Math.atan2(-nx, -nz), 1], { q: carre.q }),
+          k = Math.floor(x / 12) * 10007 + Math.floor(z / 12);
+        ville.lamps.push(L);
+        if (!ville.lgrid.has(k)) ville.lgrid.set(k, []);
+        ville.lgrid.get(k).push(L);
+        carre.lampes.push(L);
+        ville.addCirc(x, z, 0.12);
+      }
+      acc -= l;
+    }
+  }
+}

@@ -139,6 +139,23 @@ export function marcheCouvert(city: City, couleur: any, boite: any) {
         lampes.push([p[0], v ? 4.4 : 5.4, p[1], 0, 1]);
       }
   }
+  poseEtals({ city, boite, couleur, all, by, lampes });
+  city.inst(new THREE.SphereGeometry(0.11, 10, 8), city.M.lamp, lampes, false);
+  return lampes;
+}
+
+/** Ce que les étapes de marcheCouvert se partagent. Chacune ne reçoit que ce dont elle a besoin. */
+interface PartageMarcheCouvert {
+  city?: City;
+  boite?: any;
+  couleur?: any;
+  all?: any[];
+  by?: any[][];
+  lampes?: any[];
+}
+
+/** Les étals, leurs marchandises et leurs lampes. */
+function poseEtals({ city, boite, couleur, all, by, lampes }: PartageMarcheCouvert) {
   city.inst(
     mergeGeometries([
       boite(2.9, 0.06, 1.15, 0, 0.82, 0.22),
@@ -218,6 +235,4 @@ export function marcheCouvert(city: City, couleur: any, boite: any) {
     lampes,
     false,
   );
-  city.inst(new THREE.SphereGeometry(0.11, 10, 8), city.M.lamp, lampes, false);
-  return lampes;
 }

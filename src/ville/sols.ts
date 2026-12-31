@@ -211,125 +211,10 @@ export const sols = {
     }
     yield;
     const drive = /ary|resid|living|service|busway/;
-    for (const r of carre.roads) {
-      if (r.t && !drive.test(r.k)) continue;
-      if (r.k == 'pedestrian') this.ribbon('_ped', r.pts, r.w + 1, 3.6);
-      else if (r.k == 'living_street') this.ribbon('_ped', r.pts, r.w + 1, 3.6);
-      else if (drive.test(r.k)) {
-        this.ribbon('_kerb', r.pts, r.w + 0.5, 2);
-        this.ribbon('_road', r.pts, r.w, 5);
-        if (/prim|second|tert/.test(r.k) && !r.o)
-          for (let i = 1; i < r.pts.length; i++) {
-            const a = r.pts[i - 1],
-              b = r.pts[i],
-              l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-            for (let d = 2; d + 3 < l; d += 7) {
-              const f = (t: number): Point => [
-                a[0] + ((b[0] - a[0]) * t) / l,
-                a[1] + ((b[1] - a[1]) * t) / l,
-              ];
-              this.ribbon('_mark', [f(d), f(d + 3)], 0.14, 1, false);
-            }
-          }
-      } else if (/footway|path|cycle/.test(r.k)) {
-        const m = r.pts[r.pts.length >> 1];
-        if ((r.parc ??= this.auParc(m[0], m[1]))) this.ribbon('_sand', r.pts, Math.max(2.4, r.w), 5);
-      }
-      if (r.b && this.ici(...(r.pts[0] as Point)))
-        for (const s of [-1, 1])
-          for (let i = 1; i < r.pts.length; i++) {
-            const a = r.pts[i - 1],
-              b = r.pts[i],
-              l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-            if (l < 0.5) continue;
-            this.box(
-              a[0],
-              a[1],
-              'quay',
-              (a[0] + b[0]) / 2,
-              -0.45,
-              (a[1] + b[1]) / 2,
-              l,
-              0.85,
-              r.w + 2,
-              -Math.atan2(b[1] - a[1], b[0] - a[0]),
-              lin('#fff'),
-            );
-            break;
-          }
-      if (++n % 12 == 0) yield;
-    }
-    for (const [x, z, a, w] of carre.cross) {
-      const n = Math.floor(w / 1);
-      for (let i = 0; i < n; i++) {
-        const o = (i - (n - 1) / 2) * 1,
-          px = x + Math.cos(a) * o,
-          pz = z - Math.sin(a) * o;
-        this.ribbon(
-          '_mark',
-          [
-            [px - Math.sin(a) * 1.4, pz - Math.cos(a) * 1.4],
-            [px + Math.sin(a) * 1.4, pz + Math.cos(a) * 1.4],
-          ],
-          0.5,
-          1,
-          false,
-        );
-      }
-    }
+    n = yield* chaussees(this, carre, drive, n);
+    passagesPietons(this, carre);
     yield;
-    const P = [],
-      C = [],
-      I = [];
-    for (const b of carre.b)
-      if (!b.cu?.nu)
-        for (const r of [b.r, ...b.hr])
-          for (let i = 0; i < r.length; i++) {
-            const a = r[i],
-              c = r[(i + 1) % r.length],
-              l = Math.hypot(c[0] - a[0], c[1] - a[1]);
-            if (l < 0.6) continue;
-            const nx = ((c[1] - a[1]) / l) * 1.5,
-              nz = (-(c[0] - a[0]) / l) * 1.5,
-              s = P.length / 3;
-            P.push(
-              c[0],
-              0.09,
-              c[1],
-              a[0],
-              0.09,
-              a[1],
-              a[0] + nx,
-              0.09,
-              a[1] + nz,
-              c[0] + nx,
-              0.09,
-              c[1] + nz,
-            );
-            C.push(0.12, 0.06, 0.25, 0.3, 0.12, 0.06, 0.25, 0.3, 0, 0, 0, 0, 0, 0, 0, 0);
-            I.push(s, s + 1, s + 2, s, s + 2, s + 3);
-          }
-    if (!I.length) return;
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4));
-    g.setIndex(I);
-    const m = new THREE.Mesh(
-      g,
-      (this.ombre ||= perce(
-        new THREE.MeshBasicMaterial({
-          vertexColors: true,
-          transparent: true,
-          depthWrite: false,
-          side: 2,
-          polygonOffset: true,
-          polygonOffsetFactor: -5,
-          polygonOffsetUnits: -20,
-        }),
-      )),
-    );
-    m.renderOrder = 1;
-    this.mailles(m);
+    ombresAuPied(this, carre);
   },
 
   // quais et garde-corps d'un carré
@@ -373,6 +258,121 @@ export const sols = {
     }
   },
 };
+
+/** Les chaussées, leurs trottoirs et leurs marquages. */
+function* chaussees(ville: Ville, carre: any, drive: RegExp, n: number): Generator<any> {
+  for (const r of carre.roads) {
+    if (r.t && !drive.test(r.k)) continue;
+    if (r.k == 'pedestrian') ville.ribbon('_ped', r.pts, r.w + 1, 3.6);
+    else if (r.k == 'living_street') ville.ribbon('_ped', r.pts, r.w + 1, 3.6);
+    else if (drive.test(r.k)) {
+      ville.ribbon('_kerb', r.pts, r.w + 0.5, 2);
+      ville.ribbon('_road', r.pts, r.w, 5);
+      if (/prim|second|tert/.test(r.k) && !r.o)
+        for (let i = 1; i < r.pts.length; i++) {
+          const a = r.pts[i - 1],
+            b = r.pts[i],
+            l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          for (let d = 2; d + 3 < l; d += 7) {
+            const f = (t: number): Point => [a[0] + ((b[0] - a[0]) * t) / l, a[1] + ((b[1] - a[1]) * t) / l];
+            ville.ribbon('_mark', [f(d), f(d + 3)], 0.14, 1, false);
+          }
+        }
+    } else if (/footway|path|cycle/.test(r.k)) {
+      const m = r.pts[r.pts.length >> 1];
+      if ((r.parc ??= ville.auParc(m[0], m[1]))) ville.ribbon('_sand', r.pts, Math.max(2.4, r.w), 5);
+    }
+    if (r.b && ville.ici(...(r.pts[0] as Point)))
+      for (const s of [-1, 1])
+        for (let i = 1; i < r.pts.length; i++) {
+          const a = r.pts[i - 1],
+            b = r.pts[i],
+            l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          if (l < 0.5) continue;
+          ville.box(
+            a[0],
+            a[1],
+            'quay',
+            (a[0] + b[0]) / 2,
+            -0.45,
+            (a[1] + b[1]) / 2,
+            l,
+            0.85,
+            r.w + 2,
+            -Math.atan2(b[1] - a[1], b[0] - a[0]),
+            lin('#fff'),
+          );
+          break;
+        }
+    if (++n % 12 == 0) yield;
+  }
+  return n;
+}
+
+/** Les passages piétons. */
+function passagesPietons(ville: Ville, carre: any) {
+  for (const [x, z, a, w] of carre.cross) {
+    const n = Math.floor(w / 1);
+    for (let i = 0; i < n; i++) {
+      const o = (i - (n - 1) / 2) * 1,
+        px = x + Math.cos(a) * o,
+        pz = z - Math.sin(a) * o;
+      ville.ribbon(
+        '_mark',
+        [
+          [px - Math.sin(a) * 1.4, pz - Math.cos(a) * 1.4],
+          [px + Math.sin(a) * 1.4, pz + Math.cos(a) * 1.4],
+        ],
+        0.5,
+        1,
+        false,
+      );
+    }
+  }
+}
+
+/** Une ombre douce au pied des murs. */
+function ombresAuPied(ville: Ville, carre: any) {
+  const P = [],
+    C = [],
+    I = [];
+  for (const b of carre.b)
+    if (!b.cu?.nu)
+      for (const r of [b.r, ...b.hr])
+        for (let i = 0; i < r.length; i++) {
+          const a = r[i],
+            c = r[(i + 1) % r.length],
+            l = Math.hypot(c[0] - a[0], c[1] - a[1]);
+          if (l < 0.6) continue;
+          const nx = ((c[1] - a[1]) / l) * 1.5,
+            nz = (-(c[0] - a[0]) / l) * 1.5,
+            s = P.length / 3;
+          P.push(c[0], 0.09, c[1], a[0], 0.09, a[1], a[0] + nx, 0.09, a[1] + nz, c[0] + nx, 0.09, c[1] + nz);
+          C.push(0.12, 0.06, 0.25, 0.3, 0.12, 0.06, 0.25, 0.3, 0, 0, 0, 0, 0, 0, 0, 0);
+          I.push(s, s + 1, s + 2, s, s + 2, s + 3);
+        }
+  if (!I.length) return;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4));
+  g.setIndex(I);
+  const m = new THREE.Mesh(
+    g,
+    (ville.ombre ||= perce(
+      new THREE.MeshBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        depthWrite: false,
+        side: 2,
+        polygonOffset: true,
+        polygonOffsetFactor: -5,
+        polygonOffsetUnits: -20,
+      }),
+    )),
+  );
+  m.renderOrder = 1;
+  ville.mailles(m);
+}
 
 /** Type de ces méthodes, pour que Ville les connaisse. */
 export type SolsVille = typeof sols;

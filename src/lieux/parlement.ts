@@ -42,6 +42,30 @@ export function parlement(city: City) {
       K.box(f, w + 0.2, 0.45, 0.3, 0, 13.4, 0.1, 'uni', TUF);
       K.box(f, w + 0.24, 0.85, 0.34, 0, 6.5, 0.1, 'uni', TUF);
     };
+  facadesDuParlement({ ring, K, L0, L1, pilastre, court });
+  toitsDuParlement({ ring, K, court, x0, zN, x3, zC, x1, x2, zP });
+  terrasse(K, city);
+}
+
+/** Ce que les étapes de parlement se partagent. Chacune ne reçoit que ce dont elle a besoin. */
+interface PartageParlement {
+  ring?: Point[];
+  K?: Kit;
+  L0?: 6.2;
+  L1?: 8.2;
+  pilastre?: (P: any, s: number, w?: number) => void;
+  court?: Point[];
+  x0?: 130.8;
+  zN?: -201.2;
+  x3?: 193.8;
+  zC?: -146.4;
+  x1?: 144.2;
+  x2?: 180.2;
+  zP?: -137.3;
+}
+
+/** Les façades sur rue et sur cour, avec leurs corniches. */
+function facadesDuParlement({ ring, K, L0, L1, pilastre, court }: PartageParlement) {
   for (const P of paths(ring)) {
     const f = P.frame(P.L / 2),
       south = f.n[1] > 0.9,
@@ -107,6 +131,10 @@ export function parlement(city: City) {
       },
       { h: 9, m: 'tuf', c: TUF, op: () => ({ w: 1.7, h: 4, y: 1.4, fc: TUF }) },
     ]);
+}
+
+/** Balustrades, grands combles d’ardoise et crêtes dorées. */
+function toitsDuParlement({ ring, K, court, x0, zN, x3, zC, x1, x2, zP }: PartageParlement) {
   const b = decale(ring, 0.35);
   for (const [i, j] of [
     [0, 1],
@@ -154,6 +182,10 @@ export function parlement(city: City) {
       );
     }
   }
+}
+
+/** La terrasse et ses balustrades basses. */
+function terrasse(K: Kit, city: City) {
   // terrasse : balustrades basses de part et d'autre de l'entrée, parterres
   for (const [u, v] of [
     [131, 145.5],

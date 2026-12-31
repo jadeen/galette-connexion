@@ -97,6 +97,7 @@ Le mot `any` signifie « nature non précisée ». Il en reste, surtout pour les
 - **Repère** : `x` vers l'est, `z` vers le sud, `y` vers le haut, en mètres. L'origine est la place de la Mairie.
 - **Cap** : un angle en radians. À 0, on regarde vers le sud ; l'avant vaut `(sin cap, cos cap)`.
 - **Point** : `[x, z]`, vu du ciel. Un contour est une liste de points.
+- **Étapes** : une longue construction se lit comme un sommaire. La fonction principale (`body`, `building`, `boot`, `step`…) appelle ses étapes dans l'ordre, et chaque étape est une fonction nommée, placée juste en dessous ou dans un fichier voisin. Quand elles ont beaucoup en commun, un type `Partage…` liste ce qu'elles reçoivent
 - **Noms courts** : dans les formules, on garde les habitudes du calcul (`x`, `z`, `u`, `v`, `i`, `L` pour une longueur). Leur sens est donné dans le commentaire de la fonction ou dans `commun/types.ts`.
 - **Lettres des données** : les fichiers de `data/` utilisent des clés d'une lettre pour rester légers (`p` pour les points, `k` pour la sorte). `commun/types.ts` les traduit.
 

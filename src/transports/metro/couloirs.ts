@@ -246,142 +246,180 @@ export function batitCouloirs(
     r(0, 0.12, '#7b7770');
   };
   ronds.forEach((f, i) => {
-    const y = f.y(),
-      c = [X(f.o[0]), Z(f.o[1])],
-      ou = ouvertures[i].map(([h, w]): Paire => [h, Math.asin(w / RAYON)]),
-      N = 48,
-      pt = (a: number, r = RAYON): Point => [f.o[0] + Math.sin(a) * r, f.o[1] + Math.cos(a) * r];
-    for (let k = 0; k < N; k++) {
-      const a = pt((k / N) * 6.2832),
-        b = pt(((k + 1) / N) * 6.2832);
-      face(
-        lot,
-        colorie,
-        sol,
-        [
-          [c[0], y, c[1]],
-          [X(a[0]), y, Z(a[1])],
-          [X(b[0]), y, Z(b[1])],
-          [c[0], y, c[1]],
-        ],
-        [c[0], y + 1, c[1]],
-      );
-      face(
-        lot,
-        colorie,
-        plafond,
-        [
-          [c[0], y + HP, c[1]],
-          [X(a[0]), y + HP, Z(a[1])],
-          [X(b[0]), y + HP, Z(b[1])],
-          [c[0], y + HP, c[1]],
-        ],
-        [c[0], y + 1, c[1]],
-      );
-    }
-    const J = ou
-      .map(([h, a]): Point => [(((h - a) % 6.28319) + 6.28319) % 6.28319, 2 * a])
-      .sort((a, b) => a[0] - b[0]);
-    J.forEach(([a, w], k) => {
-      const de = a + w,
-        vers = k + 1 < J.length ? J[k + 1][0] : J[0][0] + 6.28319,
-        n = Math.max(1, Math.ceil((vers - de) / 0.22));
-      if (vers - de > 0.01)
-        for (let j = 0; j < n; j++)
-          panDeMur(pt(melange(de, vers, j / n)), pt(melange(de, vers, (j + 1) / n)), y, y, f.o);
-    });
-    for (let k = 0; k < 20; k++) {
-      const a = (k / 20) * 6.2832,
-        b = ((k + 1) / 20) * 6.2832,
-        p = (t: number, r: number) => {
-          const q = pt(t, r);
-          return [X(q[0]), y + HP - 0.03, Z(q[1])];
-        };
-      face(lot, colorie, neon, [p(a, 1), p(b, 1), p(b, 1.14), p(a, 1.14)], [c[0], y + 1, c[1]]);
-    }
+    batitPalier({ f, X, Z, ouvertures, i, lot, colorie, sol, plafond, panDeMur, neon });
   });
   for (const f of bandes) {
-    const { d } = f,
-      W = f.w1,
-      al = Math.sqrt(RAYON * RAYON - W * W),
-      a = f.court ? f.court[0] : al,
-      b = f.court ? f.court[1] : f.l1 - al,
-      P = (l: number, w: number, y = 0) => [f.o[0] + d[0] * l + d[1] * w, y, f.o[1] + d[1] * l - d[0] * w],
-      R = (p: any[]) => [X(p[0]), p[1], Z(p[2])],
-      ya = f.y(a),
-      yb = f.y(b),
-      n = Math.max(1, Math.round((b - a) / 4)),
-      pente = Math.abs(yb - ya) > 0.1,
-      D = R(P((a + b) / 2, 0, (ya + yb) / 2 + 1.2));
-    for (const s of [-1, 1])
-      for (let i = 0; i < n; i++) {
-        const p = P(melange(a, b, i / n), s * W),
-          q = P(melange(a, b, (i + 1) / n), s * W),
-          m = P(melange(a, b, (i + 0.5) / n), 0);
-        panDeMur([p[0], p[2]], [q[0], q[2]], melange(ya, yb, i / n), melange(ya, yb, (i + 1) / n), [
-          m[0],
-          m[2],
-        ]);
-      }
+    batitBande({ f, X, Z, panDeMur, lot, colorie, plafond, sol, neon });
+  }
+}
+
+/** Ce que les étapes de batitCouloirs se partagent. Chacune ne reçoit que ce dont elle a besoin. */
+interface PartageBatitCouloirs {
+  f?: Forme;
+  X?: (x: number) => number;
+  Z?: (z: number) => number;
+  ouvertures?: number[][][];
+  i?: number;
+  lot?: any;
+  colorie?: Coloriage;
+  sol?: any;
+  plafond?: '#d6d2ca';
+  /** Un pan de mur entre deux points, avec sa bande colorée et sa plinthe. */
+  panDeMur?: (a: number[], b: number[], ya: number, yb: number, dedans: number[]) => void;
+  neon?: { lot: any; c: string };
+}
+
+/** Un palier rond : son mur percé, son sol et son plafond. */
+function batitPalier({
+  f,
+  X,
+  Z,
+  ouvertures,
+  i,
+  lot,
+  colorie,
+  sol,
+  plafond,
+  panDeMur,
+  neon,
+}: PartageBatitCouloirs) {
+  const y = f.y(),
+    c = [X(f.o[0]), Z(f.o[1])],
+    ou = ouvertures[i].map(([h, w]): Paire => [h, Math.asin(w / RAYON)]),
+    N = 48,
+    pt = (a: number, r = RAYON): Point => [f.o[0] + Math.sin(a) * r, f.o[1] + Math.cos(a) * r];
+  for (let k = 0; k < N; k++) {
+    const a = pt((k / N) * 6.2832),
+      b = pt(((k + 1) / N) * 6.2832);
+    face(
+      lot,
+      colorie,
+      sol,
+      [
+        [c[0], y, c[1]],
+        [X(a[0]), y, Z(a[1])],
+        [X(b[0]), y, Z(b[1])],
+        [c[0], y, c[1]],
+      ],
+      [c[0], y + 1, c[1]],
+    );
     face(
       lot,
       colorie,
       plafond,
-      [R(P(a, -W, ya + HP)), R(P(b, -W, yb + HP)), R(P(b, W, yb + HP)), R(P(a, W, ya + HP))],
-      D,
+      [
+        [c[0], y + HP, c[1]],
+        [X(a[0]), y + HP, Z(a[1])],
+        [X(b[0]), y + HP, Z(b[1])],
+        [c[0], y + HP, c[1]],
+      ],
+      [c[0], y + 1, c[1]],
     );
-    if (!pente)
-      face(
-        lot,
-        colorie,
-        sol,
-        [R(P(a, -W, ya)), R(P(b, -W, yb)), R(P(b, W, yb)), R(P(a, W, ya))],
-        R(P((a + b) / 2, 0, ya + 1)),
-      );
-    else {
-      const k = Math.round(Math.abs(yb - ya) / 0.17);
-      for (let i = 0; i < k; i++) {
-        const l0 = melange(a, b, i / k),
-          l1 = melange(a, b, (i + 1) / k),
-          y = melange(ya, yb, (yb > ya ? i + 1 : i) / k),
-          y2 = melange(ya, yb, (yb > ya ? i : i + 1) / k),
-          c = i % 2 ? '#cdc9c0' : '#bfbab0',
-          H = R(P((l0 + l1) / 2, 0, y + 1)),
-          nez = yb > ya ? l0 : l1;
-        face(lot, colorie, c, [R(P(l0, -W, y)), R(P(l1, -W, y)), R(P(l1, W, y)), R(P(l0, W, y))], H);
-        face(
-          lot,
-          colorie,
-          '#a8a39a',
-          [R(P(nez, -W, y2)), R(P(nez, W, y2)), R(P(nez, W, y)), R(P(nez, -W, y))],
-          R(P(yb > ya ? l0 - 1 : l1 + 1, 0, y2 + 0.05)),
-        );
-      }
-      for (const s of [-1, 1])
-        face(
-          lot,
-          colorie,
-          { lot: lot.l, c: '#e2e5e7' },
-          [
-            R(P(a, s * (W - 0.08), ya + 0.9)),
-            R(P(b, s * (W - 0.08), yb + 0.9)),
-            R(P(b, s * (W - 0.08), yb + 0.97)),
-            R(P(a, s * (W - 0.08), ya + 0.97)),
-          ],
-          D,
-        );
-    }
+  }
+  const J = ou
+    .map(([h, a]): Point => [(((h - a) % 6.28319) + 6.28319) % 6.28319, 2 * a])
+    .sort((a, b) => a[0] - b[0]);
+  J.forEach(([a, w], k) => {
+    const de = a + w,
+      vers = k + 1 < J.length ? J[k + 1][0] : J[0][0] + 6.28319,
+      n = Math.max(1, Math.ceil((vers - de) / 0.22));
+    if (vers - de > 0.01)
+      for (let j = 0; j < n; j++)
+        panDeMur(pt(melange(de, vers, j / n)), pt(melange(de, vers, (j + 1) / n)), y, y, f.o);
+  });
+  for (let k = 0; k < 20; k++) {
+    const a = (k / 20) * 6.2832,
+      b = ((k + 1) / 20) * 6.2832,
+      p = (t: number, r: number) => {
+        const q = pt(t, r);
+        return [X(q[0]), y + HP - 0.03, Z(q[1])];
+      };
+    face(lot, colorie, neon, [p(a, 1), p(b, 1), p(b, 1.14), p(a, 1.14)], [c[0], y + 1, c[1]]);
+  }
+}
+
+/** Une partie droite : murs, plafond, puis sol plat ou marches. */
+function batitBande({ f, X, Z, panDeMur, lot, colorie, plafond, sol, neon }: PartageBatitCouloirs) {
+  const { d } = f,
+    W = f.w1,
+    al = Math.sqrt(RAYON * RAYON - W * W),
+    a = f.court ? f.court[0] : al,
+    b = f.court ? f.court[1] : f.l1 - al,
+    P = (l: number, w: number, y = 0) => [f.o[0] + d[0] * l + d[1] * w, y, f.o[1] + d[1] * l - d[0] * w],
+    R = (p: any[]) => [X(p[0]), p[1], Z(p[2])],
+    ya = f.y(a),
+    yb = f.y(b),
+    n = Math.max(1, Math.round((b - a) / 4)),
+    pente = Math.abs(yb - ya) > 0.1,
+    D = R(P((a + b) / 2, 0, (ya + yb) / 2 + 1.2));
+  for (const s of [-1, 1])
     for (let i = 0; i < n; i++) {
-      const l0 = melange(a, b, (i + 0.25) / n),
-        l1 = melange(a, b, (i + 0.75) / n),
-        h = (l: number) => melange(ya, yb, (l - a) / (b - a)) + HP - 0.03;
+      const p = P(melange(a, b, i / n), s * W),
+        q = P(melange(a, b, (i + 1) / n), s * W),
+        m = P(melange(a, b, (i + 0.5) / n), 0);
+      panDeMur([p[0], p[2]], [q[0], q[2]], melange(ya, yb, i / n), melange(ya, yb, (i + 1) / n), [
+        m[0],
+        m[2],
+      ]);
+    }
+  face(
+    lot,
+    colorie,
+    plafond,
+    [R(P(a, -W, ya + HP)), R(P(b, -W, yb + HP)), R(P(b, W, yb + HP)), R(P(a, W, ya + HP))],
+    D,
+  );
+  if (!pente)
+    face(
+      lot,
+      colorie,
+      sol,
+      [R(P(a, -W, ya)), R(P(b, -W, yb)), R(P(b, W, yb)), R(P(a, W, ya))],
+      R(P((a + b) / 2, 0, ya + 1)),
+    );
+  else {
+    const k = Math.round(Math.abs(yb - ya) / 0.17);
+    for (let i = 0; i < k; i++) {
+      const l0 = melange(a, b, i / k),
+        l1 = melange(a, b, (i + 1) / k),
+        y = melange(ya, yb, (yb > ya ? i + 1 : i) / k),
+        y2 = melange(ya, yb, (yb > ya ? i : i + 1) / k),
+        c = i % 2 ? '#cdc9c0' : '#bfbab0',
+        H = R(P((l0 + l1) / 2, 0, y + 1)),
+        nez = yb > ya ? l0 : l1;
+      face(lot, colorie, c, [R(P(l0, -W, y)), R(P(l1, -W, y)), R(P(l1, W, y)), R(P(l0, W, y))], H);
       face(
         lot,
         colorie,
-        neon,
-        [R(P(l0, -0.09, h(l0))), R(P(l1, -0.09, h(l1))), R(P(l1, 0.09, h(l1))), R(P(l0, 0.09, h(l0)))],
+        '#a8a39a',
+        [R(P(nez, -W, y2)), R(P(nez, W, y2)), R(P(nez, W, y)), R(P(nez, -W, y))],
+        R(P(yb > ya ? l0 - 1 : l1 + 1, 0, y2 + 0.05)),
+      );
+    }
+    for (const s of [-1, 1])
+      face(
+        lot,
+        colorie,
+        { lot: lot.l, c: '#e2e5e7' },
+        [
+          R(P(a, s * (W - 0.08), ya + 0.9)),
+          R(P(b, s * (W - 0.08), yb + 0.9)),
+          R(P(b, s * (W - 0.08), yb + 0.97)),
+          R(P(a, s * (W - 0.08), ya + 0.97)),
+        ],
         D,
       );
-    }
+  }
+  for (let i = 0; i < n; i++) {
+    const l0 = melange(a, b, (i + 0.25) / n),
+      l1 = melange(a, b, (i + 0.75) / n),
+      h = (l: number) => melange(ya, yb, (l - a) / (b - a)) + HP - 0.03;
+    face(
+      lot,
+      colorie,
+      neon,
+      [R(P(l0, -0.09, h(l0))), R(P(l1, -0.09, h(l1))), R(P(l1, 0.09, h(l1))), R(P(l0, 0.09, h(l0)))],
+      D,
+    );
   }
 }

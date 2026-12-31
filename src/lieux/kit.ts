@@ -213,109 +213,35 @@ export class Kit {
       matiereCadre = ouverture.fm || 'uni',
       teinteCadre = ouverture.fc || PIERRE; // vitrage, embrasure, encadrement
     const y0 = y + ouverture.y;
-
-    // Le vitrage, en retrait.
-    if (ouverture.g != 'vide')
-      this.tris(
-        ouverture.g || (this.R() < 0.45 ? 'vitre0' : 'vitre1'),
-        trou.map((q) => point(q[0], q[1], -profondeur)),
-        THREE.ShapeUtils.triangulateShape(trou.map(vec2), []),
-        N,
-        trou.map((q) =>
-          ouverture.g == 'uni' || ouverture.g == 'tuf'
-            ? uv(q)
-            : [q[0] / ouverture.w + 0.5, (q[1] - y0) / ouverture.h],
-        ),
-        ouverture.gc || BLANC,
-      );
-
-    // L'épaisseur du mur autour du trou, puis l'encadrement en saillie.
-    for (let i = 0; i < trou.length; i++) {
-      const j = (i + 1) % trou.length,
-        p = trou[i],
-        q = trou[j],
-        e = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1,
-        nu = -(q[1] - p[1]) / e,
-        nv = (q[0] - p[0]) / e,
-        M = [t[0] * nu, nv, t[1] * nu],
-        M2 = M.map((v) => -v);
-      this.quad(
-        matiereCadre,
-        [
-          point(p[0], p[1], saillie),
-          point(q[0], q[1], saillie),
-          point(q[0], q[1], -profondeur),
-          point(p[0], p[1], -profondeur),
-        ],
-        M,
-        [
-          [0, 0],
-          [e / 4, 0],
-          [e / 4, 0.1],
-          [0, 0.1],
-        ],
-        teinteCadre.map((v) => v * 0.8),
-      );
-      if (!i) continue;
-      const P0 = cadre[i],
-        Q0 = cadre[j];
-      this.quad(
-        matiereCadre,
-        [point(...p, saillie), point(...q, saillie), point(...Q0, saillie), point(...P0, saillie)],
-        N,
-        [p, q, Q0, P0].map(uv),
-        teinteCadre,
-      );
-      this.quad(
-        matiereCadre,
-        [point(...P0, saillie), point(...Q0, saillie), point(...Q0, 0), point(...P0, 0)],
-        M2,
-        [
-          [0, 0],
-          [e / 4, 0],
-          [e / 4, 0.1],
-          [0, 0.1],
-        ],
-        teinteCadre,
-      );
-    }
-    const f: Repere = { o: [a[0] + t[0] * milieu, a[1] + t[1] * milieu], t, n };
-    if (ouverture.sill !== 0 && ouverture.y > 0.3)
-      this.box(
-        f,
-        ouverture.w + encadrement * 2 + 0.2,
-        0.16,
-        0.36,
-        0,
-        y0 - 0.16,
-        0.1,
-        matiereCadre,
-        teinteCadre,
-      );
-    if (ouverture.r && ouverture.key)
-      this.box(f, 0.36, 0.6, 0.28, 0, y0 + ouverture.h - 0.1, 0.1, matiereCadre, teinteCadre);
-    if (ouverture.rail) {
-      const H = ouverture.rail,
-        w2 = ouverture.w / 2 + 0.12;
-      this.quad(
-        'rail',
-        [point(-w2, y0, 0.2), point(w2, y0, 0.2), point(w2, y0 + H, 0.2), point(-w2, y0 + H, 0.2)],
-        N,
-        [
-          [0, 0],
-          [1, 0],
-          [1, 1],
-          [0, 1],
-        ],
-        BLANC,
-      );
-    }
-    if (ouverture.ped) {
-      const k = ouverture.w + encadrement * 2 + 0.5,
-        y2 = y0 + ouverture.h + encadrement + 0.12;
-      this.box(f, k, 0.2, 0.4, 0, y2, 0.15, matiereCadre, teinteCadre);
-      this.fronton(f, k, k * 0.24, 0.34, 0, y2 + 0.2, 0, matiereCadre, teinteCadre, ouverture.ped == 'arc');
-    }
+    vitreEtEncadre({
+      kit: this,
+      ouverture,
+      trou,
+      point,
+      profondeur,
+      N,
+      uv,
+      y0,
+      t,
+      matiereCadre,
+      saillie,
+      teinteCadre,
+      cadre,
+    });
+    garnitOuverture({
+      kit: this,
+      a,
+      t,
+      milieu,
+      n,
+      ouverture,
+      encadrement,
+      y0,
+      matiereCadre,
+      teinteCadre,
+      point,
+      N,
+    });
   }
   /** Fronton triangulaire, ou en arc. */
   fronton(
@@ -626,5 +552,153 @@ export class Kit {
     cotes: number = 28,
   ) {
     this.put(matiere, new THREE.LatheGeometry(profil.map(vec2), cotes).translate(x, 0, z), teinte);
+  }
+}
+
+/** Ce que les étapes de panel se partagent. Chacune ne reçoit que ce dont elle a besoin. */
+interface PartagePanel {
+  kit?: Kit;
+  ouverture?: Ouverture;
+  trou?: Point[];
+  point?: (u: number, v: number, d?: number) => number[];
+  profondeur?: number;
+  N?: number[];
+  uv?: (q: number[]) => Point;
+  y0?: number;
+  t?: Point;
+  matiereCadre?: string;
+  saillie?: 0.17;
+  teinteCadre?: Teinte;
+  cadre?: Point[];
+  a?: Point;
+  milieu?: number;
+  n?: Point;
+  encadrement?: number;
+}
+
+/** Le vitrage en retrait, l’épaisseur du mur autour du trou, puis l’encadrement en saillie. */
+function vitreEtEncadre({
+  kit,
+  ouverture,
+  trou,
+  point,
+  profondeur,
+  N,
+  uv,
+  y0,
+  t,
+  matiereCadre,
+  saillie,
+  teinteCadre,
+  cadre,
+}: PartagePanel) {
+  // Le vitrage, en retrait.
+  if (ouverture.g != 'vide')
+    kit.tris(
+      ouverture.g || (kit.R() < 0.45 ? 'vitre0' : 'vitre1'),
+      trou.map((q) => point(q[0], q[1], -profondeur)),
+      THREE.ShapeUtils.triangulateShape(trou.map(vec2), []),
+      N,
+      trou.map((q) =>
+        ouverture.g == 'uni' || ouverture.g == 'tuf'
+          ? uv(q)
+          : [q[0] / ouverture.w + 0.5, (q[1] - y0) / ouverture.h],
+      ),
+      ouverture.gc || BLANC,
+    );
+
+  // L'épaisseur du mur autour du trou, puis l'encadrement en saillie.
+  for (let i = 0; i < trou.length; i++) {
+    const j = (i + 1) % trou.length,
+      p = trou[i],
+      q = trou[j],
+      e = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1,
+      nu = -(q[1] - p[1]) / e,
+      nv = (q[0] - p[0]) / e,
+      M = [t[0] * nu, nv, t[1] * nu],
+      M2 = M.map((v) => -v);
+    kit.quad(
+      matiereCadre,
+      [
+        point(p[0], p[1], saillie),
+        point(q[0], q[1], saillie),
+        point(q[0], q[1], -profondeur),
+        point(p[0], p[1], -profondeur),
+      ],
+      M,
+      [
+        [0, 0],
+        [e / 4, 0],
+        [e / 4, 0.1],
+        [0, 0.1],
+      ],
+      teinteCadre.map((v) => v * 0.8),
+    );
+    if (!i) continue;
+    const P0 = cadre[i],
+      Q0 = cadre[j];
+    kit.quad(
+      matiereCadre,
+      [point(...p, saillie), point(...q, saillie), point(...Q0, saillie), point(...P0, saillie)],
+      N,
+      [p, q, Q0, P0].map(uv),
+      teinteCadre,
+    );
+    kit.quad(
+      matiereCadre,
+      [point(...P0, saillie), point(...Q0, saillie), point(...Q0, 0), point(...P0, 0)],
+      M2,
+      [
+        [0, 0],
+        [e / 4, 0],
+        [e / 4, 0.1],
+        [0, 0.1],
+      ],
+      teinteCadre,
+    );
+  }
+}
+
+/** Les garnitures : appui, clé d’arc, garde-corps et fronton. */
+function garnitOuverture({
+  kit,
+  a,
+  t,
+  milieu,
+  n,
+  ouverture,
+  encadrement,
+  y0,
+  matiereCadre,
+  teinteCadre,
+  point,
+  N,
+}: PartagePanel) {
+  const f: Repere = { o: [a[0] + t[0] * milieu, a[1] + t[1] * milieu], t, n };
+  if (ouverture.sill !== 0 && ouverture.y > 0.3)
+    kit.box(f, ouverture.w + encadrement * 2 + 0.2, 0.16, 0.36, 0, y0 - 0.16, 0.1, matiereCadre, teinteCadre);
+  if (ouverture.r && ouverture.key)
+    kit.box(f, 0.36, 0.6, 0.28, 0, y0 + ouverture.h - 0.1, 0.1, matiereCadre, teinteCadre);
+  if (ouverture.rail) {
+    const H = ouverture.rail,
+      w2 = ouverture.w / 2 + 0.12;
+    kit.quad(
+      'rail',
+      [point(-w2, y0, 0.2), point(w2, y0, 0.2), point(w2, y0 + H, 0.2), point(-w2, y0 + H, 0.2)],
+      N,
+      [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0, 1],
+      ],
+      BLANC,
+    );
+  }
+  if (ouverture.ped) {
+    const k = ouverture.w + encadrement * 2 + 0.5,
+      y2 = y0 + ouverture.h + encadrement + 0.12;
+    kit.box(f, k, 0.2, 0.4, 0, y2, 0.15, matiereCadre, teinteCadre);
+    kit.fronton(f, k, k * 0.24, 0.34, 0, y2 + 0.2, 0, matiereCadre, teinteCadre, ouverture.ped == 'arc');
   }
 }

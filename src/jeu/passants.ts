@@ -92,43 +92,7 @@ export function runPeds(dt: number) {
     if (monde.joueur.v > 5 && D < 2 && !monde.voiture && p.emo != 'surprise') p.sent('surprise', 1.6);
     let fuiteX = 0,
       fuiteZ = 0;
-
-    // Chaque voiture proche peut le renverser, ou le faire fuir.
-    for (const c of cars) {
-      const dx = p.x - c.x,
-        dz = p.z - c.z;
-      if (Math.abs(dx) + Math.abs(dz) > 14) continue;
-      const sp = Math.hypot(c.vx, c.vz);
-      const f = dx * Math.sin(c.yaw) + dz * Math.cos(c.yaw),
-        s = dx * Math.cos(c.yaw) - dz * Math.sin(c.yaw);
-      if (Math.abs(f) < c.T.L / 2 + 0.3 && Math.abs(s) < c.T.W / 2 + 0.3) {
-        if (sp > 3.5) {
-          q.st = 3.6;
-          q.vy = 2.5 + sp * 0.16;
-          q.hx = c.vx * 0.65;
-          q.hz = c.vz * 0.65;
-          p.mode = 'fall';
-          p.sent('surprise', 2);
-          if (c == monde.voiture) {
-            sfx.hit(0.7);
-            sfx.ouch();
-            toast(QUIPS.hit[(Math.random() * QUIPS.hit.length) | 0]);
-            partie.money = Math.max(0, partie.money - 5);
-            partie.knock = (partie.knock || 0) + 1;
-          }
-        } else {
-          const k = Math.sign(s) || 1;
-          p.x += Math.cos(c.yaw) * k * 0.1;
-          p.z -= Math.sin(c.yaw) * k * 0.1;
-        }
-        break;
-      }
-      if (sp > 3 && Math.sign(f) == Math.sign(c.v || 1) && Math.abs(f) < 3 + sp * 0.75 && Math.abs(s) < 2.1) {
-        const k = Math.sign(s) || 1;
-        fuiteX += Math.cos(c.yaw) * k;
-        fuiteZ -= Math.sin(c.yaw) * k;
-      }
-    }
+    ({ fuiteX, fuiteZ } = eviteVoitures(p, q, fuiteX, fuiteZ));
     const a = q.n,
       b = q.e.t,
       l = q.e.l,
@@ -196,6 +160,47 @@ export function runPeds(dt: number) {
       p.m.rotation.y = p.yaw;
     }
   }
+}
+
+/** Chaque voiture proche peut renverser le passant, ou le faire fuir. */
+function eviteVoitures(p: any, q: any, fuiteX: number, fuiteZ: number) {
+  // Chaque voiture proche peut le renverser, ou le faire fuir.
+  for (const c of cars) {
+    const dx = p.x - c.x,
+      dz = p.z - c.z;
+    if (Math.abs(dx) + Math.abs(dz) > 14) continue;
+    const sp = Math.hypot(c.vx, c.vz);
+    const f = dx * Math.sin(c.yaw) + dz * Math.cos(c.yaw),
+      s = dx * Math.cos(c.yaw) - dz * Math.sin(c.yaw);
+    if (Math.abs(f) < c.T.L / 2 + 0.3 && Math.abs(s) < c.T.W / 2 + 0.3) {
+      if (sp > 3.5) {
+        q.st = 3.6;
+        q.vy = 2.5 + sp * 0.16;
+        q.hx = c.vx * 0.65;
+        q.hz = c.vz * 0.65;
+        p.mode = 'fall';
+        p.sent('surprise', 2);
+        if (c == monde.voiture) {
+          sfx.hit(0.7);
+          sfx.ouch();
+          toast(QUIPS.hit[(Math.random() * QUIPS.hit.length) | 0]);
+          partie.money = Math.max(0, partie.money - 5);
+          partie.knock = (partie.knock || 0) + 1;
+        }
+      } else {
+        const k = Math.sign(s) || 1;
+        p.x += Math.cos(c.yaw) * k * 0.1;
+        p.z -= Math.sin(c.yaw) * k * 0.1;
+      }
+      break;
+    }
+    if (sp > 3 && Math.sign(f) == Math.sign(c.v || 1) && Math.abs(f) < 3 + sp * 0.75 && Math.abs(s) < 2.1) {
+      const k = Math.sign(s) || 1;
+      fuiteX += Math.cos(c.yaw) * k;
+      fuiteZ -= Math.sin(c.yaw) * k;
+    }
+  }
+  return { fuiteX, fuiteZ };
 }
 export const adulte = (numero: number): any => {
   while (numero % 8 == 5) numero++;

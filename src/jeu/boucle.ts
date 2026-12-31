@@ -57,157 +57,11 @@ export function step(dt: number) {
   // 2. Le joueur : en voiture, en bus, dans le métro ou à pied.
   partie.hint = '';
   if (partie.on) {
-    if (monde.voiture) {
-      const thr = partie.talk
-          ? 0
-          : (touches.KeyW || touches.ArrowUp ? 1 : 0) - (touches.KeyS || touches.ArrowDown ? 1 : 0),
-        st = borne(
-          (touches.KeyA || touches.ArrowLeft ? 1 : 0) -
-            (touches.KeyD || touches.ArrowRight ? 1 : 0) -
-            Math.sign(DOIGT.x) * DOIGT.x ** 2,
-          -1,
-          1,
-        );
-      let choc = drive(monde.voiture, dt, thr, st, touches.Space);
-      for (const c of cars)
-        if (c != monde.voiture && dist(c, monde.voiture) < 13) {
-          const i = carCar(monde.voiture, c);
-          if (i > 1) {
-            const q = traffic.find((t) => t.c == c);
-            if (q) {
-              q.stop = 3;
-              if (i > 3) sfx.horn();
-            }
-          }
-          choc = Math.max(choc, i);
-        }
-      if (choc > 2.5) {
-        sfx.hit(borne(choc / 12, 0.2, 1));
-        vue.choc = Math.min(3, choc * 0.3);
-        if (STORY.steps[partie.step]?.start == 'load' && monde.voiture == partie.van) {
-          partie.fresh = Math.max(0, partie.fresh - choc * 1.7);
-        }
-      }
-      monde.voiture.sync(dt);
-      engine(true, Math.abs(monde.voiture.v), Math.abs(thr));
-      $('sp').textContent = Math.round(Math.abs(monde.voiture.v) * 3.6);
-      monde.joueur.x = monde.voiture.x;
-      monde.joueur.z = monde.voiture.z;
-      monde.joueur.y = 0;
-    } else if (monde.reseau?.bus) {
-      monde.joueur.x = monde.reseau.bus.x;
-      monde.joueur.z = monde.reseau.bus.z;
-      monde.joueur.y = 0;
-      monde.joueur.m.visible = false;
-    } else if (monde.metro?.on) {
-      monde.metro.marche(dt, touches, DOIGT, vue.cap);
-      monde.joueur.pose(dt);
-      monde.pasFaits += monde.joueur.sol && monde.joueur.v > 0.5 ? monde.joueur.v * dt : 0;
-      if (monde.pasFaits > 1.1) {
-        monde.pasFaits = 0;
-        sfx.step();
-      }
-    } else {
-      walk(dt);
-    }
-    if (monde.voiture && monde.metro?.st) monde.metro.st = null;
-    const libre = !monde.metro?.on && !monde.reseau?.bus;
-    if (libre) {
-      solid(moi());
-      wet();
-    }
+    deplaceJoueur(dt);
     $('sb').hidden = !monde.voiture;
-
-    // 3. Le monde : métro, bus, circulation, passants, mission.
-    if (monde.metro) {
-      monde.metro.step(dt, 1 - night);
-      if (monde.joueur.velo) roulVelo();
-    }
-    if (monde.metro?.sous) partie.t += dt;
-    else {
-      monde.reseau?.runBus(dt, moi(), [
-        ...cars.filter((c) => c != monde.reseau.bus),
-        ...(aBord() ? [] : [monde.joueur]),
-      ]);
-      runTraffic(dt);
-      runPeds(dt);
-      runFolk(dt);
-      runBirds(dt);
-      for (const c of cars)
-        if (c != monde.voiture && !c.star && !traffic.some((t) => t.c == c) && (c.vx || c.vz)) {
-          c.x += c.vx * dt;
-          c.z += c.vz * dt;
-          c.vx *= 0.94;
-          c.vz *= 0.94;
-          collide(c);
-          if (Math.hypot(c.vx, c.vz) < 0.05) c.vx = c.vz = 0;
-          c.v = 0;
-          c.sync(dt);
-        }
-      for (const k in npcs) if (npcs[k].m.visible && dist(npcs[k], monde.joueur) < 90) npcs[k].pose(dt);
-      mission(dt);
-      if (monde.reseau && (monde.reseau.tm = (monde.reseau.tm || 0) - dt) <= 0) {
-        monde.reseau.tm = 1.2;
-        monde.reseau.mobilier(moi());
-      }
-    }
-
-    // 4. Les galettes dorées à ramasser.
-    if (!monde.metro?.sous)
-      for (const g of golds)
-        if (!g.got) {
-          if (!g.vu && dist(g, moi()) < 200 && !monde.city.attente(g.x, g.z)) {
-            g.vu = 1;
-            if (monde.city.inBuilding(g.x, g.z) || monde.city.inWater(g.x, g.z)) {
-              Object.assign(g, monde.city.free(g.x, g.z, 0.8));
-              g.m.position.x = g.x;
-              g.m.position.z = g.z;
-            }
-          }
-          g.m.rotation.y += dt * 2;
-          if (dist(g, moi()) < (monde.voiture ? 2.6 : 1.4)) {
-            g.got = true;
-            g.m.visible = false;
-            partie.gold.add(g.i);
-            partie.money += 10;
-            save();
-            sfx.coin();
-            monde.joueur.sent('rire', 2.4, 'victoire');
-            toast(`Galette dorée ${partie.gold.size} / 40 (+ 10 €)`);
-            if (partie.gold.size == 40) toast('Toutes les galettes dorées ! Rennes te doit une statue.', 6);
-          }
-        }
-
-    // 5. Ce que ferait la touche E, affiché en bas de l'écran.
-    if (monde.reseau?.bus) partie.hint = monde.reseau.aBord();
-    else if (monde.joueur.velo) partie.hint = 'E : descendre du vélo';
-    else if (monde.metro?.sous || monde.metro?.r) partie.hint = '';
-    else if (!monde.voiture && !partie.hint && !partie.talk) {
-      const b = monde.reseau?.proche(monde.joueur),
-        v = monde.reseau?.velo(monde.joueur);
-      if (b) partie.hint = `E : monter dans le ${b.r.l.n} vers ${b.r.p.d}`;
-      else if (v?.v > 0) partie.hint = 'E : prendre un vélo';
-      else if (cars.some((c) => !c.star && dist(c, monde.joueur) < c.T.L / 2 + 1.7 && Math.abs(c.v) < 5))
-        partie.hint = 'E : monter';
-      else if ([...folk, ...peds].some((q) => q.st <= 0 && dist(q.p, monde.joueur) < 2.2))
-        partie.hint = 'E : papoter';
-    }
-
-    // 6. La caméra, les cartes et les compteurs.
-    camera(dt);
-    monde.metro?.voit();
-    closeup(dt);
-    mini(dt);
-    drawMap(dt);
-    doigts();
-    $('hi').textContent = partie.hint;
-    $('mo').textContent = partie.money + ' €';
-    $('gd').textContent = partie.gold.size + ' / 40';
-    $('fb').style.width = partie.fresh + '%';
-    $('hr').textContent = heure.hm();
-    $('rt').hidden = !star.enDirect;
-    monde.reseau?.fiche(monde.voiture ? null : monde.joueur, monde.metro?.sous || monde.metro?.r, dt);
-    daylight(dt, moi());
+    animeMonde(dt);
+    proposeActions(dt);
+    afficheTout(dt);
   } else if (!partie.begun) {
     partie.t += dt;
     const a = partie.t * 0.045 + 2.2;
@@ -217,6 +71,169 @@ export function step(dt: number) {
   }
   petals(partie.t, moi() || { x: 0, z: 0 }, !!hallAt(monde.city, moi()?.x ?? 0, moi()?.z ?? 0));
   monde.matieres.water.map.offset.set(partie.t * 0.012, partie.t * 0.006);
+}
+
+/** 2. Le joueur : en voiture, en bus, dans le métro ou à pied. */
+function deplaceJoueur(dt: number) {
+  if (monde.voiture) {
+    const thr = partie.talk
+        ? 0
+        : (touches.KeyW || touches.ArrowUp ? 1 : 0) - (touches.KeyS || touches.ArrowDown ? 1 : 0),
+      st = borne(
+        (touches.KeyA || touches.ArrowLeft ? 1 : 0) -
+          (touches.KeyD || touches.ArrowRight ? 1 : 0) -
+          Math.sign(DOIGT.x) * DOIGT.x ** 2,
+        -1,
+        1,
+      );
+    let choc = drive(monde.voiture, dt, thr, st, touches.Space);
+    for (const c of cars)
+      if (c != monde.voiture && dist(c, monde.voiture) < 13) {
+        const i = carCar(monde.voiture, c);
+        if (i > 1) {
+          const q = traffic.find((t) => t.c == c);
+          if (q) {
+            q.stop = 3;
+            if (i > 3) sfx.horn();
+          }
+        }
+        choc = Math.max(choc, i);
+      }
+    if (choc > 2.5) {
+      sfx.hit(borne(choc / 12, 0.2, 1));
+      vue.choc = Math.min(3, choc * 0.3);
+      if (STORY.steps[partie.step]?.start == 'load' && monde.voiture == partie.van) {
+        partie.fresh = Math.max(0, partie.fresh - choc * 1.7);
+      }
+    }
+    monde.voiture.sync(dt);
+    engine(true, Math.abs(monde.voiture.v), Math.abs(thr));
+    $('sp').textContent = Math.round(Math.abs(monde.voiture.v) * 3.6);
+    monde.joueur.x = monde.voiture.x;
+    monde.joueur.z = monde.voiture.z;
+    monde.joueur.y = 0;
+  } else if (monde.reseau?.bus) {
+    monde.joueur.x = monde.reseau.bus.x;
+    monde.joueur.z = monde.reseau.bus.z;
+    monde.joueur.y = 0;
+    monde.joueur.m.visible = false;
+  } else if (monde.metro?.on) {
+    monde.metro.marche(dt, touches, DOIGT, vue.cap);
+    monde.joueur.pose(dt);
+    monde.pasFaits += monde.joueur.sol && monde.joueur.v > 0.5 ? monde.joueur.v * dt : 0;
+    if (monde.pasFaits > 1.1) {
+      monde.pasFaits = 0;
+      sfx.step();
+    }
+  } else {
+    walk(dt);
+  }
+  if (monde.voiture && monde.metro?.st) monde.metro.st = null;
+  const libre = !monde.metro?.on && !monde.reseau?.bus;
+  if (libre) {
+    solid(moi());
+    wet();
+  }
+}
+
+/** 3. Le monde : métro, bus, circulation, passants et mission. */
+function animeMonde(dt: number) {
+  // 3. Le monde : métro, bus, circulation, passants, mission.
+  if (monde.metro) {
+    monde.metro.step(dt, 1 - night);
+    if (monde.joueur.velo) roulVelo();
+  }
+  if (monde.metro?.sous) partie.t += dt;
+  else {
+    monde.reseau?.runBus(dt, moi(), [
+      ...cars.filter((c) => c != monde.reseau.bus),
+      ...(aBord() ? [] : [monde.joueur]),
+    ]);
+    runTraffic(dt);
+    runPeds(dt);
+    runFolk(dt);
+    runBirds(dt);
+    for (const c of cars)
+      if (c != monde.voiture && !c.star && !traffic.some((t) => t.c == c) && (c.vx || c.vz)) {
+        c.x += c.vx * dt;
+        c.z += c.vz * dt;
+        c.vx *= 0.94;
+        c.vz *= 0.94;
+        collide(c);
+        if (Math.hypot(c.vx, c.vz) < 0.05) c.vx = c.vz = 0;
+        c.v = 0;
+        c.sync(dt);
+      }
+    for (const k in npcs) if (npcs[k].m.visible && dist(npcs[k], monde.joueur) < 90) npcs[k].pose(dt);
+    mission(dt);
+    if (monde.reseau && (monde.reseau.tm = (monde.reseau.tm || 0) - dt) <= 0) {
+      monde.reseau.tm = 1.2;
+      monde.reseau.mobilier(moi());
+    }
+  }
+}
+
+/** 4 et 5. Ramasse les galettes proches, puis dit ce que ferait la touche E. */
+function proposeActions(dt: number) {
+  // 4. Les galettes dorées à ramasser.
+  if (!monde.metro?.sous)
+    for (const g of golds)
+      if (!g.got) {
+        if (!g.vu && dist(g, moi()) < 200 && !monde.city.attente(g.x, g.z)) {
+          g.vu = 1;
+          if (monde.city.inBuilding(g.x, g.z) || monde.city.inWater(g.x, g.z)) {
+            Object.assign(g, monde.city.free(g.x, g.z, 0.8));
+            g.m.position.x = g.x;
+            g.m.position.z = g.z;
+          }
+        }
+        g.m.rotation.y += dt * 2;
+        if (dist(g, moi()) < (monde.voiture ? 2.6 : 1.4)) {
+          g.got = true;
+          g.m.visible = false;
+          partie.gold.add(g.i);
+          partie.money += 10;
+          save();
+          sfx.coin();
+          monde.joueur.sent('rire', 2.4, 'victoire');
+          toast(`Galette dorée ${partie.gold.size} / 40 (+ 10 €)`);
+          if (partie.gold.size == 40) toast('Toutes les galettes dorées ! Rennes te doit une statue.', 6);
+        }
+      }
+
+  // 5. Ce que ferait la touche E, affiché en bas de l'écran.
+  if (monde.reseau?.bus) partie.hint = monde.reseau.aBord();
+  else if (monde.joueur.velo) partie.hint = 'E : descendre du vélo';
+  else if (monde.metro?.sous || monde.metro?.r) partie.hint = '';
+  else if (!monde.voiture && !partie.hint && !partie.talk) {
+    const b = monde.reseau?.proche(monde.joueur),
+      v = monde.reseau?.velo(monde.joueur);
+    if (b) partie.hint = `E : monter dans le ${b.r.l.n} vers ${b.r.p.d}`;
+    else if (v?.v > 0) partie.hint = 'E : prendre un vélo';
+    else if (cars.some((c) => !c.star && dist(c, monde.joueur) < c.T.L / 2 + 1.7 && Math.abs(c.v) < 5))
+      partie.hint = 'E : monter';
+    else if ([...folk, ...peds].some((q) => q.st <= 0 && dist(q.p, monde.joueur) < 2.2))
+      partie.hint = 'E : papoter';
+  }
+}
+
+/** 6. La caméra, les cartes et les compteurs. */
+function afficheTout(dt: number) {
+  // 6. La caméra, les cartes et les compteurs.
+  camera(dt);
+  monde.metro?.voit();
+  closeup(dt);
+  mini(dt);
+  drawMap(dt);
+  doigts();
+  $('hi').textContent = partie.hint;
+  $('mo').textContent = partie.money + ' €';
+  $('gd').textContent = partie.gold.size + ' / 40';
+  $('fb').style.width = partie.fresh + '%';
+  $('hr').textContent = heure.hm();
+  $('rt').hidden = !star.enDirect;
+  monde.reseau?.fiche(monde.voiture ? null : monde.joueur, monde.metro?.sous || monde.metro?.r, dt);
+  daylight(dt, moi());
 }
 
 /** Adapte l'image à la taille de la fenêtre. */

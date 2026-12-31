@@ -76,6 +76,43 @@ export function mairie(city: City) {
     [-13.5, 24],
     [-13.2, 35.2],
   ];
+  ailes(ring, K);
+  const zc = corpsCentral(K);
+  // tour de l'horloge
+  const X = -3.2,
+    Z = zc;
+  futDeLaTour(K, X, Z);
+  const ouv = (r: any, a: any, w: any, h: any, y: any, m: any, c: any, b: any) => {
+    const F = { n: [Math.sin(a), Math.cos(a)], t: [Math.cos(a), -Math.sin(a)] },
+      g = (B: number, o: number, mm: string, cc: number[]) => {
+        const C = contour(w, h, y, w / 2 - 0.01, B);
+        K.tris(
+          mm,
+          C.map((q) => [X + F.n[0] * (r + o) + F.t[0] * q[0], q[1], Z + F.n[1] * (r + o) + F.t[1] * q[0]]),
+          THREE.ShapeUtils.triangulateShape(C.map(vec2), []),
+          [F.n[0], 0, F.n[1]],
+          C.map((q): Point => [q[0] / w + 0.5, (q[1] - y) / h]),
+          cc,
+        );
+      };
+    if (b) g(b, 0.02, 'uni', c);
+    g(0, 0.06, m, m == 'uni' ? NOIR : BLANC);
+  };
+  for (let i = 0; i < 4; i++) {
+    const a = i * QUART;
+    ouv(4, a, 2.1, 5.9, 18, 'uni', PIERRE, 0.3);
+    for (const s of [-1, 1])
+      for (const d of [0.5, 0.72]) {
+        const q = a + s * d;
+        K.column(X + Math.sin(q) * 4.1, Z + Math.cos(q) * 4.1, 0.24, 17.8, 6.5);
+      }
+  }
+  horloge(city, K, X, Z);
+  clocher(K, X, Z, ouv);
+}
+
+/** Les façades des deux ailes et leurs corniches. */
+function ailes(ring: Point[], K: Kit) {
   for (const P of paths(ring)) {
     const f = P.frame(P.L / 2),
       main = f.n[0] > 0.9 && P.L > 20 && P.p.length == 2,
@@ -143,6 +180,10 @@ export function mairie(city: City) {
   K.band(ring, 11.75, 0.24, 0.16);
   K.band(ring, 14.6, 0.35, 0.35);
   K.band(ring, 14.95, 0.32, 0.75);
+}
+
+/** Le corps central : grande niche vide, colonnes jumelées et fronton. */
+function corpsCentral(K: Kit) {
   // corps central : grande niche vide, colonnes jumelées, fronton
   const x = 1.3,
     z0 = -1.3,
@@ -212,9 +253,11 @@ export function mairie(city: City) {
   K.band(Bk, 15.15, 0.4, 1.15);
   K.fronton(f, 13.2, 2.7, 1.5, 0, 15.55, -0.6, 'uni', PIERRE);
   K.cap(decale(Bk, 0.6), 16.7, 'zinc');
-  // tour de l'horloge
-  const X = -3.2,
-    Z = zc;
+  return zc;
+}
+
+/** Le fût de la tour de l'horloge. */
+function futDeLaTour(K: Kit, X: -3.2, Z: number) {
   K.lathe(
     'tuf',
     X,
@@ -256,31 +299,10 @@ export function mairie(city: City) {
     PIERRE,
     32,
   );
-  const ouv = (r: any, a: any, w: any, h: any, y: any, m: any, c: any, b: any) => {
-    const F = { n: [Math.sin(a), Math.cos(a)], t: [Math.cos(a), -Math.sin(a)] },
-      g = (B: number, o: number, mm: string, cc: number[]) => {
-        const C = contour(w, h, y, w / 2 - 0.01, B);
-        K.tris(
-          mm,
-          C.map((q) => [X + F.n[0] * (r + o) + F.t[0] * q[0], q[1], Z + F.n[1] * (r + o) + F.t[1] * q[0]]),
-          THREE.ShapeUtils.triangulateShape(C.map(vec2), []),
-          [F.n[0], 0, F.n[1]],
-          C.map((q): Point => [q[0] / w + 0.5, (q[1] - y) / h]),
-          cc,
-        );
-      };
-    if (b) g(b, 0.02, 'uni', c);
-    g(0, 0.06, m, m == 'uni' ? NOIR : BLANC);
-  };
-  for (let i = 0; i < 4; i++) {
-    const a = i * QUART;
-    ouv(4, a, 2.1, 5.9, 18, 'uni', PIERRE, 0.3);
-    for (const s of [-1, 1])
-      for (const d of [0.5, 0.72]) {
-        const q = a + s * d;
-        K.column(X + Math.sin(q) * 4.1, Z + Math.cos(q) * 4.1, 0.24, 17.8, 6.5);
-      }
-  }
+}
+
+/** Les quatre cadrans : le dessin, puis leur pose. */
+function horloge(city: City, K: Kit, X: -3.2, Z: number) {
   const c = mk(256, 256),
     g = c.getContext('2d');
   g.fillStyle = '#c9a552';
@@ -338,6 +360,15 @@ export function mairie(city: City) {
     m.rotation.y = a;
     city.group.add(m);
   }
+}
+
+/** Le dôme, le lanternon et la boule dorée. */
+function clocher(
+  K: Kit,
+  X: -3.2,
+  Z: number,
+  ouv: (r: any, a: any, w: any, h: any, y: any, m: any, c: any, b: any) => void,
+) {
   K.lathe(
     'slate',
     X,

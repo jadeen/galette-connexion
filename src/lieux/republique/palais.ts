@@ -42,6 +42,7 @@ import {
 } from './outils.js';
 import type { City } from '../../ville/ville.js';
 import type { Point, Point3, Teinte, Ouverture } from '../../commun/types.js';
+import type { Repere } from '../../commun/types.js';
 
 /** Aile du palais, avec sa galerie d'arcades où l'on peut marcher. */
 function aile(K: Kit, city: City, x0: number, x1: number) {
@@ -64,6 +65,57 @@ function aile(K: Kit, city: City, x0: number, x1: number) {
     ]),
     bw = N.L / n,
     arc = { w: 3.5, h: 5.35, y: 0, r: 1.72, d: 0.75, f: 0.3, fm: 'granit', fc: GRES, key: 1, g: 'vide' };
+  galerie({ K, N, n, arc, Q, B, x0, x1, city });
+  colonnade({ n, N, bw, x1, K, x0, city });
+  K.facade(S, n, [
+    {
+      h: RDC,
+      m: 'granit',
+      c: GRES,
+      op: (i) =>
+        i == 4
+          ? { ...arc, w: 2.6, r: 1.28, h: 4.6, g: 'porte' }
+          : { w: 2.4, h: 4.6, y: 0.6, r: 1.18, key: 1, fm: 'granit', fc: GRES },
+    },
+    ...etages(
+      () => F1,
+      () => F2,
+    ),
+  ]);
+  for (let i = 1; i < n; i++) pilastre(K, S.frame(i * bw));
+  denticules(K, N);
+  corniche(K, rect(x0, ZA, x1, ZS));
+  toitDeLAile({ N, S, K, n, bw, x0, x1 });
+}
+
+/** Ce que les étapes de aile se partagent. Chacune ne reçoit que ce dont elle a besoin. */
+interface PartageAile {
+  K?: Kit;
+  N?: Path;
+  n?: 9;
+  arc?: {
+    w: number;
+    h: number;
+    y: number;
+    r: number;
+    d: number;
+    f: number;
+    fm: string;
+    fc: number[];
+    key: number;
+    g: string;
+  };
+  Q?: Path;
+  B?: Path;
+  x0?: number;
+  x1?: number;
+  city?: City;
+  bw?: number;
+  S?: Path;
+}
+
+/** Les arcades ouvertes sur la place, la galerie et les vitrines du fond. */
+function galerie({ K, N, n, arc, Q, B, x0, x1, city }: PartageAile) {
   // arcades ouvertes sur la place, galerie et vitrines du fond
   K.facade(N, n, [
     { h: RDC, m: 'granit', c: GRES, op: () => arc },
@@ -86,6 +138,10 @@ function aile(K: Kit, city: City, x0: number, x1: number) {
   ]);
   K.cap(rect(x0, ZA, x1, ZG), RDC - 0.25, 'uni', [], CLAIR, -1);
   city.poly('_halle', rect(x0, ZA - 0.1, x1, ZG).reverse(), [], 3);
+}
+
+/** Le décor des piles et de l’étage, travée par travée. */
+function colonnade({ n, N, bw, x1, K, x0, city }: PartageAile) {
   for (let i = 0; i <= n; i++) {
     const f = N.frame(Math.min(N.L - 0.02, Math.max(0.02, i * bw))),
       x = x1 - i * bw,
@@ -123,24 +179,10 @@ function aile(K: Kit, city: City, x0: number, x1: number) {
       K.cyl(q[0], q[1] + 2.4, 0.02, 0.02, RDC - 1, 0.8, 'uni', NOIR, 5);
     }
   }
-  K.facade(S, n, [
-    {
-      h: RDC,
-      m: 'granit',
-      c: GRES,
-      op: (i) =>
-        i == 4
-          ? { ...arc, w: 2.6, r: 1.28, h: 4.6, g: 'porte' }
-          : { w: 2.4, h: 4.6, y: 0.6, r: 1.18, key: 1, fm: 'granit', fc: GRES },
-    },
-    ...etages(
-      () => F1,
-      () => F2,
-    ),
-  ]);
-  for (let i = 1; i < n; i++) pilastre(K, S.frame(i * bw));
-  denticules(K, N);
-  corniche(K, rect(x0, ZA, x1, ZS));
+}
+
+/** Le toit d’ardoise de l’aile. */
+function toitDeLAile({ N, S, K, n, bw, x0, x1 }: PartageAile) {
   const y0 = HP + 0.05,
     y1 = y0 + 4.9,
     y2 = y1 + 2.9,
@@ -303,142 +345,175 @@ function coeur(K: Kit, city: City) {
     f = N.frame(m),
     cx = (a + b) / 2;
   for (const P of [N, S]) {
-    const f = P.frame(m),
-      p = (s0: number, s1: number, y: number, h: number, mt: string, c: Teinte, op?: Ouverture) =>
-        K.panel(P, s0, s1, y, h, mt, c, op),
-      c1 = m - 2.9,
-      c2 = m + 2.9;
-    p(c1, c2, 0, RDC, 'granit', GRES, port);
-    for (const [s0, s1] of [
-      [m - 7, c1],
-      [c2, m + 7],
-    ]) {
-      p(s0, s1, 0, RDC, 'granit', GRES, {
-        w: 1.4,
-        h: 2.7,
-        y: 0.02,
-        g: 'porte',
-        fm: 'granit',
-        fc: CLAIR,
-        sill: 0,
-        ped: 1,
-      });
-      oculus(K, P.frame((s0 + s1) / 2), 0, 4.9, 0.5, 0.08, CLAIR, 1, 'uni');
-    }
-    p(0, m - 7, 0, RDC, 'granit', GRES);
-    p(m + 7, P.L, 0, RDC, 'granit', GRES);
-    const h = ET1 + ET2;
-    p(m - 2.3, m + 2.3, RDC, h, 'tuf', OCRE, {
-      w: 3.5,
-      h: 7.8,
-      y: 0.3,
-      r: 1.7,
-      d: 0.8,
-      f: 0.3,
+    const f = facadeCentrale(P, m, K, port);
+    attique(K, f);
+  }
+  drapeaux(f, K, a, b);
+  passageVoute(K, w, cx, city);
+  dome(K, r, a, b, cx);
+}
+
+/** Une des deux façades du pavillon central, du passage voûté au balcon. */
+function facadeCentrale(
+  P: Path,
+  m: number,
+  K: Kit,
+  port: {
+    w: number;
+    h: number;
+    y: number;
+    r: number;
+    d: number;
+    f: number;
+    fm: string;
+    fc: Teinte;
+    key: number;
+    g: string;
+  },
+) {
+  const f = P.frame(m),
+    p = (s0: number, s1: number, y: number, h: number, mt: string, c: Teinte, op?: Ouverture) =>
+      K.panel(P, s0, s1, y, h, mt, c, op),
+    c1 = m - 2.9,
+    c2 = m + 2.9;
+  p(c1, c2, 0, RDC, 'granit', GRES, port);
+  for (const [s0, s1] of [
+    [m - 7, c1],
+    [c2, m + 7],
+  ]) {
+    p(s0, s1, 0, RDC, 'granit', GRES, {
+      w: 1.4,
+      h: 2.7,
+      y: 0.02,
+      g: 'porte',
+      fm: 'granit',
+      fc: CLAIR,
+      sill: 0,
+      ped: 1,
+    });
+    oculus(K, P.frame((s0 + s1) / 2), 0, 4.9, 0.5, 0.08, CLAIR, 1, 'uni');
+  }
+  p(0, m - 7, 0, RDC, 'granit', GRES);
+  p(m + 7, P.L, 0, RDC, 'granit', GRES);
+  const h = ET1 + ET2;
+  p(m - 2.3, m + 2.3, RDC, h, 'tuf', OCRE, {
+    w: 3.5,
+    h: 7.8,
+    y: 0.3,
+    r: 1.7,
+    d: 0.8,
+    f: 0.3,
+    fc: CLAIR,
+    key: 1,
+    sill: 0,
+  });
+  for (const s of [-1, 1]) {
+    p(...([m + s * 2.3, m + s * 7.4].sort((q, k) => q - k) as Point), RDC, h, 'tuf', OCRE, {
+      w: 1.3,
+      h: 3,
+      y: 1.3,
+      r: 0.62,
+      d: 0.55,
+      g: 'uni',
+      gc: PIERRE,
       fc: CLAIR,
       key: 1,
-      sill: 0,
     });
-    for (const s of [-1, 1]) {
-      p(...([m + s * 2.3, m + s * 7.4].sort((q, k) => q - k) as Point), RDC, h, 'tuf', OCRE, {
-        w: 1.3,
-        h: 3,
-        y: 1.3,
-        r: 0.62,
-        d: 0.55,
-        g: 'uni',
-        gc: PIERRE,
-        fc: CLAIR,
-        key: 1,
-      });
-      p(...((s < 0 ? [0, m - 7.4] : [m + 7.4, P.L]) as Point), RDC, h, 'tuf', OCRE);
-      oculus(K, f, s * 4.85, RDC + 6.7, 0.6, 0.06, CLAIR, 1.25, 'uni');
-      const q = place(f, s * 4.85, -0.1);
-      K.lathe(
-        'uni',
-        q[0],
-        q[1],
-        [
-          [0.4, RDC + 1.35],
-          [0.34, RDC + 1.8],
-          [0.22, RDC + 2.5],
-          [0.28, RDC + 2.9],
-          [0.1, RDC + 3.15],
-          [0.17, RDC + 3.3],
-          [0.15, RDC + 3.55],
-          [0, RDC + 3.68],
-        ],
-        CLAIR,
-        10,
-      );
-      for (const u of [2.75, 3.75, 6.1, 7.1])
-        K.column(...place(f, s * u, 0.5), 0.36, RDC + 0.9, h - 1, CLAIR);
-      K.box(f, 1.95, 0.95, 1, s * 3.25, RDC, 0.42, 'uni', CLAIR);
-      K.box(f, 1.95, 0.95, 1, s * 6.6, RDC, 0.42, 'uni', CLAIR);
-    }
-    K.wall(P, 0, P.L, RDC + h, { h: FR, m: 'uni', c: CLAIR });
-    K.box(f, 15.4, FR, 1, 0, RDC + h, 0.4, 'uni', CLAIR);
-    K.box(f, 15.8, 0.3, 1.5, 0, HP - 0.2, 0.5, 'uni', CLAIR);
-    denticules(K, P);
-    K.box(f, 5.2, 0.34, 1.7, 0, RDC - 0.1, 0.8, 'uni', CLAIR);
-    const A = place(f, -2.4, 1.4),
-      B = place(f, 2.4, 1.4);
-    K.balustrade(A, B, RDC + 0.2, CLAIR);
-    for (const u of [-2, 2]) K.box(f, 0.5, 0.9, 1, u, RDC - 1, 0.45, 'uni', CLAIR);
-    // attique à trois fenêtres et fronton sculpté
-    K.box(f, 11, 4.1, 5, 0, HP, -2.45, 'tuf', OCRE);
-    for (const u of [-2.9, 0, 2.9]) {
-      const q = place(f, u, 0.08),
-        v = [f.t[0] * 0.65, f.t[1] * 0.65];
-      K.box(f, 1.8, 2.7, 0.2, u, HP + 0.7, 0.02, 'uni', CLAIR);
-      K.quad(
-        'vitre0',
-        [
-          [q[0] - v[0], HP + 0.9, q[1] - v[1]],
-          [q[0] + v[0], HP + 0.9, q[1] + v[1]],
-          [q[0] + v[0], HP + 3.1, q[1] + v[1]],
-          [q[0] - v[0], HP + 3.1, q[1] - v[1]],
-        ].map((v) => [v[0] + f.n[0] * 0.06, v[1], v[2] + f.n[1] * 0.06]),
-        [f.n[0], 0, f.n[1]],
-        [
-          [0, 0],
-          [1, 0],
-          [1, 1],
-          [0, 1],
-        ],
-        NEUTRE,
-      );
-    }
-    for (const u of [-5, -1.45, 1.45, 5]) K.box(f, 0.55, 3.9, 0.3, u, HP + 0.1, 0.1, 'uni', CLAIR);
-    K.box(f, 11.8, 0.35, 5.6, 0, HP + 4.1, -2.3, 'uni', CLAIR);
-    K.fronton(f, 11.6, 2.7, 5.2, 0, HP + 4.45, -4.9, 'uni', CLAIR);
-    for (const [u, y, s] of [
-      [0, 7.1, 1.25],
-      [-1.3, 6.5, 0.85],
-      [1.3, 6.5, 0.85],
-      [-5.3, 4.5, 0.8],
-      [5.3, 4.5, 0.8],
-    ]) {
-      const q = place(f, u, -0.5);
-      K.lathe(
-        'uni',
-        q[0],
-        q[1],
-        [
-          [0.45, 0],
-          [0.38, 0.6],
-          [0.24, 1.1],
-          [0.3, 1.45],
-          [0.1, 1.65],
-          [0.18, 1.8],
-          [0.15, 2],
-          [0, 2.15],
-        ].map(([e, v]): Point => [e * s, HP + y + v * s]),
-        CLAIR,
-        10,
-      );
-    }
+    p(...((s < 0 ? [0, m - 7.4] : [m + 7.4, P.L]) as Point), RDC, h, 'tuf', OCRE);
+    oculus(K, f, s * 4.85, RDC + 6.7, 0.6, 0.06, CLAIR, 1.25, 'uni');
+    const q = place(f, s * 4.85, -0.1);
+    K.lathe(
+      'uni',
+      q[0],
+      q[1],
+      [
+        [0.4, RDC + 1.35],
+        [0.34, RDC + 1.8],
+        [0.22, RDC + 2.5],
+        [0.28, RDC + 2.9],
+        [0.1, RDC + 3.15],
+        [0.17, RDC + 3.3],
+        [0.15, RDC + 3.55],
+        [0, RDC + 3.68],
+      ],
+      CLAIR,
+      10,
+    );
+    for (const u of [2.75, 3.75, 6.1, 7.1]) K.column(...place(f, s * u, 0.5), 0.36, RDC + 0.9, h - 1, CLAIR);
+    K.box(f, 1.95, 0.95, 1, s * 3.25, RDC, 0.42, 'uni', CLAIR);
+    K.box(f, 1.95, 0.95, 1, s * 6.6, RDC, 0.42, 'uni', CLAIR);
   }
+  K.wall(P, 0, P.L, RDC + h, { h: FR, m: 'uni', c: CLAIR });
+  K.box(f, 15.4, FR, 1, 0, RDC + h, 0.4, 'uni', CLAIR);
+  K.box(f, 15.8, 0.3, 1.5, 0, HP - 0.2, 0.5, 'uni', CLAIR);
+  denticules(K, P);
+  K.box(f, 5.2, 0.34, 1.7, 0, RDC - 0.1, 0.8, 'uni', CLAIR);
+  const A = place(f, -2.4, 1.4),
+    B = place(f, 2.4, 1.4);
+  K.balustrade(A, B, RDC + 0.2, CLAIR);
+  for (const u of [-2, 2]) K.box(f, 0.5, 0.9, 1, u, RDC - 1, 0.45, 'uni', CLAIR);
+  return f;
+}
+
+/** L’attique à trois fenêtres et le fronton sculpté. */
+function attique(K: Kit, f: Repere) {
+  // attique à trois fenêtres et fronton sculpté
+  K.box(f, 11, 4.1, 5, 0, HP, -2.45, 'tuf', OCRE);
+  for (const u of [-2.9, 0, 2.9]) {
+    const q = place(f, u, 0.08),
+      v = [f.t[0] * 0.65, f.t[1] * 0.65];
+    K.box(f, 1.8, 2.7, 0.2, u, HP + 0.7, 0.02, 'uni', CLAIR);
+    K.quad(
+      'vitre0',
+      [
+        [q[0] - v[0], HP + 0.9, q[1] - v[1]],
+        [q[0] + v[0], HP + 0.9, q[1] + v[1]],
+        [q[0] + v[0], HP + 3.1, q[1] + v[1]],
+        [q[0] - v[0], HP + 3.1, q[1] - v[1]],
+      ].map((v) => [v[0] + f.n[0] * 0.06, v[1], v[2] + f.n[1] * 0.06]),
+      [f.n[0], 0, f.n[1]],
+      [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0, 1],
+      ],
+      NEUTRE,
+    );
+  }
+  for (const u of [-5, -1.45, 1.45, 5]) K.box(f, 0.55, 3.9, 0.3, u, HP + 0.1, 0.1, 'uni', CLAIR);
+  K.box(f, 11.8, 0.35, 5.6, 0, HP + 4.1, -2.3, 'uni', CLAIR);
+  K.fronton(f, 11.6, 2.7, 5.2, 0, HP + 4.45, -4.9, 'uni', CLAIR);
+  for (const [u, y, s] of [
+    [0, 7.1, 1.25],
+    [-1.3, 6.5, 0.85],
+    [1.3, 6.5, 0.85],
+    [-5.3, 4.5, 0.8],
+    [5.3, 4.5, 0.8],
+  ]) {
+    const q = place(f, u, -0.5);
+    K.lathe(
+      'uni',
+      q[0],
+      q[1],
+      [
+        [0.45, 0],
+        [0.38, 0.6],
+        [0.24, 1.1],
+        [0.3, 1.45],
+        [0.1, 1.65],
+        [0.18, 1.8],
+        [0.15, 2],
+        [0, 2.15],
+      ].map(([e, v]): Point => [e * s, HP + y + v * s]),
+      CLAIR,
+      10,
+    );
+  }
+}
+
+/** Les drapeaux au-dessus du passage, et les retours des façades. */
+function drapeaux(f: Repere, K: Kit, a: number, b: number) {
   // drapeaux au-dessus du passage
   [
     ['#2b4fa8', '#ffffff', '#d8323c'],
@@ -489,6 +564,10 @@ function coeur(K: Kit, city: City) {
           ]);
     K.wall(T, 0, T.L, 0, { h: HP, m: 'uni', c: OCRE });
   }
+}
+
+/** Le passage qui traverse le palais : murs, arcs et sol. */
+function passageVoute(K: Kit, w: number, cx: number, city: City) {
   // passage : murs, arcs et sol
   const [p0, p1] = PAS,
     z0 = ZC + 0.9,
@@ -543,6 +622,10 @@ function coeur(K: Kit, city: City) {
     }
   }
   city.poly('_halle', rect(p0, ZC - 0.1, p1, ZP - 0.3).reverse(), [], 3);
+}
+
+/** Le dôme d’ardoise et son lanternon. */
+function dome(K: Kit, r: Point[], a: number, b: number, cx: number) {
   // dôme d'ardoise sur plan carré, adouci vers le sommet
   corniche(K, r);
   const D = [

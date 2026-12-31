@@ -217,6 +217,56 @@ export function tranchee(
     );
     lot.push(colorie(g.translate(A.x + D.x / 2, A.y + D.y / 2, A.z + D.z / 2), couleur));
   };
+  grandEscalier(boite, jour, tube);
+  escalierMecanique({ face, jour, tube, cote, P, colorie, boite });
+  dallageEtMurs(face, boite);
+  baieVitree(boite, jour);
+  poseGardeCorps(boite, face, jour, tube);
+  // vestibule, jusqu'au mur de la salle : lot W, éclairé comme la station
+  jour = neons;
+  vestibuleDuBas(vestibule, boite, jour);
+}
+
+/** Ce que les étapes de tranchee se partagent. Chacune ne reçoit que ce dont elle a besoin. */
+interface PartageTranchee {
+  /** Un panneau de quatre coins [l, d, y]. */
+  face?: (coins: number[][], couleur: Couleur, lot?: any, recto?: number) => void;
+  jour?: any;
+  /** Une barre ronde entre deux points : mains courantes et poteaux. */
+  tube?: (de: number[], a_: number[], rayon: number, couleur: Couleur, lot?: any) => void;
+  cote?: number;
+  P?: (l: number, d: number, y: number) => THREE.Vector3;
+  colorie?: Coloriage;
+  /** Une boîte, donnée par ses bornes dans le repère de la fosse. */
+  boite?: (
+    a: number,
+    c: number,
+    d0: number,
+    d1: number,
+    ya: number,
+    yb: number,
+    couleur: Couleur,
+    lot?: any,
+    r?: any,
+  ) => any;
+}
+
+/** Le palier et le grand escalier central. */
+function grandEscalier(
+  boite: (
+    a: number,
+    c: number,
+    d0: number,
+    d1: number,
+    ya: number,
+    yb: number,
+    couleur: Couleur,
+    lot?: any,
+    r?: any,
+  ) => any,
+  jour: any,
+  tube: (de: number[], a_: number[], rayon: number, couleur: Couleur, lot?: any) => void,
+) {
   // palier, grand escalier central
   for (let i = 0; i < 5; i++)
     for (let j = 0; j < 7; j++)
@@ -238,6 +288,10 @@ export function tranchee(
       tube([l, d, marche(d)], [l, d, marche(d) + 0.95], 0.022, INOX);
     }
   }
+}
+
+/** L'escalier mécanique, contre le palais : joues d'inox, verre et marches. */
+function escalierMecanique({ face, jour, tube, cote, P, colorie, boite }: PartageTranchee) {
   // escalier mécanique, contre le palais : joues d'inox, verre et main courante noire
   for (const l of [2.35, 3.55]) {
     const j = l < 3 ? [1.95, 2.45] : [3.45, hw];
@@ -309,6 +363,23 @@ export function tranchee(
     }
   }
   boite(2.4, 3.5, L, L + 0.9, H, H + 0.03, '#8f959b', jour.l);
+}
+
+/** Le dallage de granit incliné côté place, puis les murs. */
+function dallageEtMurs(
+  face: (coins: number[][], couleur: Couleur, lot?: any, recto?: number) => void,
+  boite: (
+    a: number,
+    c: number,
+    d0: number,
+    d1: number,
+    ya: number,
+    yb: number,
+    couleur: Couleur,
+    lot?: any,
+    r?: any,
+  ) => any,
+) {
   // dallage de granit incliné côté place, puis murs
   const Dk = [0, 1.7, 3.35, bas, 7.1, 9.2, 11.3, 13.29, L];
   for (let i = 0; i < 8; i++)
@@ -369,6 +440,23 @@ export function tranchee(
   }
   for (let k = 0; k < 4; k++)
     boite(hw - 0.012, hw + 0.02, 0, L, (k * H) / 4 - 0.015, (k * H) / 4 + 0.02, '#8f8a81');
+}
+
+/** La baie vitrée du bas, portes ouvertes. */
+function baieVitree(
+  boite: (
+    a: number,
+    c: number,
+    d0: number,
+    d1: number,
+    ya: number,
+    yb: number,
+    couleur: Couleur,
+    lot?: any,
+    r?: any,
+  ) => any,
+  jour: any,
+) {
   // baie vitrée du bas, portes ouvertes
   for (const l of [-hw + 0.05, -2.9, -1.6, 1.6, 2.9, hw - 0.05])
     boite(l - 0.05, l + 0.05, -0.06, 0.06, 0, 2.9, '#6f767d', jour.l);
@@ -384,6 +472,25 @@ export function tranchee(
   for (const l of [-1.55, 1.55]) boite(l - 0.02, l + 0.02, 0.05, 1.35, 0.05, 2.3, '#fff', jour.v);
   boite(-hw, hw, -0.3, 0.12, 2.9, H, '#beb9ae');
   boite(-hw, hw, 0.12, 0.16, 3.55, 3.6, '#99948a');
+}
+
+/** Le garde-corps autour de la fosse. */
+function poseGardeCorps(
+  boite: (
+    a: number,
+    c: number,
+    d0: number,
+    d1: number,
+    ya: number,
+    yb: number,
+    couleur: Couleur,
+    lot?: any,
+    r?: any,
+  ) => any,
+  face: (coins: number[][], couleur: Couleur, lot?: any, recto?: number) => void,
+  jour: any,
+  tube: (de: number[], a_: number[], rayon: number, couleur: Couleur, lot?: any) => void,
+) {
   // garde-corps autour de la fosse : socle de granit, verre, lisse d'inox
   /** Un garde-corps : socle de granit, verre et lisse d'inox. */
   const gardeCorps = (de: number[], vers: number[]) => {
@@ -423,8 +530,24 @@ export function tranchee(
   gardeCorps([-hw - 0.17, -0.17], [-hw - 0.17, L]);
   gardeCorps([-hw, -0.17], [hw, -0.17]);
   gardeCorps([-hw, L], [l0 - 0.1, L]);
-  // vestibule, jusqu'au mur de la salle : lot W, éclairé comme la station
-  jour = neons;
+}
+
+/** Le vestibule, jusqu’au mur de la salle. */
+function vestibuleDuBas(
+  vestibule: number,
+  boite: (
+    a: number,
+    c: number,
+    d0: number,
+    d1: number,
+    ya: number,
+    yb: number,
+    couleur: Couleur,
+    lot?: any,
+    r?: any,
+  ) => any,
+  jour: any,
+) {
   for (let i = 0, n = Math.round(vestibule); i < n; i++)
     for (let j = 0; j < 8; j++)
       boite(

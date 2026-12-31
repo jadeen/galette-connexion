@@ -192,50 +192,7 @@ function formeVehicule(type: string, couleur: string) {
     G = '#141a20',
     hw = modele.W / 2;
   if (modele.cab) {
-    const [[rb, yb, rt, yt], [fb, yf, ft, ytf]] = modele.cab,
-      wb = hw * 0.93,
-      wt = hw * modele.tw * 0.92;
-    const q = [
-      [-wb, yb - 0.06, rb],
-      [wb, yb - 0.06, rb],
-      [wb, yf - 0.06, fb],
-      [-wb, yf - 0.06, fb],
-      [-wt, yt, rt],
-      [wt, yt, rt],
-      [wt, ytf, ft],
-      [-wt, ytf, ft],
-    ];
-    const quad = (a: any[], c: string) => {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute(
-        'position',
-        new THREE.Float32BufferAttribute([a[0], a[1], a[2], a[0], a[2], a[3]].flat(), 3),
-      );
-      g.computeVertexNormals();
-      peindre(g, c);
-    };
-    quad([q[1], q[0], q[4], q[5]], G);
-    quad([q[3], q[2], q[6], q[7]], G);
-    quad([q[2], q[1], q[5], q[6]], G);
-    quad([q[0], q[3], q[7], q[4]], G);
-    peindre(
-      boiteArrondie(wt * 2 + 0.05, 0.09, ft - rt + 0.1, 0.04).translate(0, yt + 0.035, (ft + rt) / 2),
-      couleur,
-    );
-    const bar = (a: any[], b: any[], w = 0.06) => {
-      const A = new THREE.Vector3(...a),
-        B = new THREE.Vector3(...b),
-        d = B.clone().sub(A),
-        g = boiteArrondie(w, d.length(), w * 1.3);
-      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
-      g.translate(...A.add(B).multiplyScalar(0.5).toArray());
-      peindre(g, couleur);
-    };
-    for (let i = 0; i < 4; i++) bar(q[i], q[i + 4], i < 2 ? 0.1 : 0.06);
-    for (const s of [0, 1]) {
-      const m = (a: any[], b: any[]) => a.map((v: number, i: any) => v * 0.52 + b[i] * 0.48);
-      bar(m(q[s ? 1 : 0], q[s ? 2 : 3]), m(q[s ? 5 : 4], q[s ? 6 : 7]), 0.07);
-    }
+    cabineVitree(modele, hw, peindre, G, couleur);
   } else if (type == 'camionnette') {
     for (const s of [-1, 1]) {
       bx(0.66, 0.5, 0.03, s * 0.4, 1.62, -2.5, G);
@@ -255,6 +212,86 @@ function formeVehicule(type: string, couleur: string) {
     bx(2, 0.9, 0.05, 0, 2.1, -5.7, G);
     for (const s of [-1, 1]) bx(0.02, 0.28, 10.8, s * 1.255, 1.05, 0, type == 'star' ? '#0f8f8a' : '#e9e6dc');
   }
+  const f = equipementsVehicule({ modele, bx, type, hw, couleur, peindre });
+  const L = (z: number, y: number, m?: any) =>
+    mergeGeometries(
+      [-1, 1].map((s) =>
+        new THREE.SphereGeometry(0.15, 20, 14).scale(1.2, 0.95, 0.55).translate(s * hw * 0.72, y, z),
+      ),
+    );
+  const y = estGrand(type) ? 0.75 : type == 'camionnette' ? 0.82 : 0.66;
+  const r = { body: mergeGeometries(out), front: L(f - 0.09, y), back: L(-f + 0.05, y + 0.1) };
+  formes.set(k, r);
+  return r;
+}
+
+/** La cabine d’une voiture : quatre vitres, un toit, des montants et des rétroviseurs. */
+function cabineVitree(
+  modele: any,
+  hw: number,
+  peindre: (forme: THREE.BufferGeometry, teinte: string) => void,
+  G: '#141a20',
+  couleur: string,
+) {
+  const [[rb, yb, rt, yt], [fb, yf, ft, ytf]] = modele.cab,
+    wb = hw * 0.93,
+    wt = hw * modele.tw * 0.92;
+  const q = [
+    [-wb, yb - 0.06, rb],
+    [wb, yb - 0.06, rb],
+    [wb, yf - 0.06, fb],
+    [-wb, yf - 0.06, fb],
+    [-wt, yt, rt],
+    [wt, yt, rt],
+    [wt, ytf, ft],
+    [-wt, ytf, ft],
+  ];
+  const quad = (a: any[], c: string) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([a[0], a[1], a[2], a[0], a[2], a[3]].flat(), 3),
+    );
+    g.computeVertexNormals();
+    peindre(g, c);
+  };
+  quad([q[1], q[0], q[4], q[5]], G);
+  quad([q[3], q[2], q[6], q[7]], G);
+  quad([q[2], q[1], q[5], q[6]], G);
+  quad([q[0], q[3], q[7], q[4]], G);
+  peindre(
+    boiteArrondie(wt * 2 + 0.05, 0.09, ft - rt + 0.1, 0.04).translate(0, yt + 0.035, (ft + rt) / 2),
+    couleur,
+  );
+  const bar = (a: any[], b: any[], w = 0.06) => {
+    const A = new THREE.Vector3(...a),
+      B = new THREE.Vector3(...b),
+      d = B.clone().sub(A),
+      g = boiteArrondie(w, d.length(), w * 1.3);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
+    g.translate(...A.add(B).multiplyScalar(0.5).toArray());
+    peindre(g, couleur);
+  };
+  for (let i = 0; i < 4; i++) bar(q[i], q[i + 4], i < 2 ? 0.1 : 0.06);
+  for (const s of [0, 1]) {
+    const m = (a: any[], b: any[]) => a.map((v: number, i: any) => v * 0.52 + b[i] * 0.48);
+    bar(m(q[s ? 1 : 0], q[s ? 2 : 3]), m(q[s ? 5 : 4], q[s ? 6 : 7]), 0.07);
+  }
+}
+
+/** Ce que les étapes de formeVehicule se partagent. Chacune ne reçoit que ce dont elle a besoin. */
+interface PartageFormeVehicule {
+  modele?: any;
+  bx?: (w: number, h: number, d: number, x: number, y: number, z: number, c: string, rx?: number) => void;
+  type?: string;
+  hw?: number;
+  couleur?: string;
+  /** Donne une couleur unie à une forme et l'ajoute à la caisse. */
+  peindre?: (forme: THREE.BufferGeometry, teinte: string) => void;
+}
+
+/** Pare-chocs, plaques, rétroviseurs et passages de roue. */
+function equipementsVehicule({ modele, bx, type, hw, couleur, peindre }: PartageFormeVehicule) {
   const f = modele.L / 2;
   bx(modele.W * 0.9, 0.16, 0.16, 0, 0.4, f - 0.08, '#22252a');
   bx(modele.W * 0.9, 0.16, 0.16, 0, 0.42, -f + 0.06, '#22252a');
@@ -281,16 +318,7 @@ function formeVehicule(type: string, couleur: string) {
           .translate(s * (hw - 0.005), modele.r + 0.02, z),
         '#0c0d0f',
       );
-  const L = (z: number, y: number, m?: any) =>
-    mergeGeometries(
-      [-1, 1].map((s) =>
-        new THREE.SphereGeometry(0.15, 20, 14).scale(1.2, 0.95, 0.55).translate(s * hw * 0.72, y, z),
-      ),
-    );
-  const y = estGrand(type) ? 0.75 : type == 'camionnette' ? 0.82 : 0.66;
-  const r = { body: mergeGeometries(out), front: L(f - 0.09, y), back: L(-f + 0.05, y + 0.1) };
-  formes.set(k, r);
-  return r;
+  return f;
 }
 let formesRoue: Record<number, any> = {};
 

@@ -20,6 +20,7 @@ import { rng, toon } from '../../image/textures.js';
 import { boiteArrondie } from '../../commun/geo.js';
 import type { City } from '../../ville/ville.js';
 import type { Point, Repere } from '../../commun/types.js';
+import type { Hasard } from '../../commun/types.js';
 
 /**
  * Réglages communs aux immeubles de la reconstruction. gen : style ; n : étages ; H : hauteur ; rise : toit.
@@ -248,6 +249,18 @@ export function republiqueLife(city: City) {
     pose(x, 151.4);
   }
   for (let x = 64.5; x < 142; x += 9.2) pose(x, 121.75);
+  arbresEnBoule(B, R, city, peinture);
+  plantations(R, city, peinture);
+  bancsBlancs(city, peinture);
+}
+
+/** Les arbres taillés en boule, dans leurs bacs blancs. */
+function arbresEnBoule(
+  B: any[],
+  R: Hasard,
+  city: City,
+  peinture: (c: THREE.ColorRepresentation, o?: any) => THREE.MeshStandardMaterial,
+) {
   const L = B.map(([x, z]) => {
     const s = 0.92 + R() * 0.16;
     city.addCirc(x, z, 0.72);
@@ -284,6 +297,14 @@ export function republiqueLife(city: City) {
     return g;
   };
   city.inst(boule(20), city.M.leaf0, L, true, 80, boule(9));
+}
+
+/** Graminées, lavandes, haies basses et fleurs. */
+function plantations(
+  R: Hasard,
+  city: City,
+  peinture: (c: THREE.ColorRepresentation, o?: any) => THREE.MeshStandardMaterial,
+) {
   // graminées, lavandes, haies basses et fleurs
   const T: any[] = [[], [], []],
     H = [],
@@ -334,6 +355,13 @@ export function republiqueLife(city: City) {
       for (let k = -1.7; k < 1.8; k += 0.5)
         F[(R() * 3) | 0].push([x + (R() - 0.5) * 0.3, y, z + k, R() * 6, 1]);
   ['#e8434f', '#ffd23f', '#ff8fb4'].forEach((c, i) => city.inst(fleurs, peinture(c), F[i], false, 80));
+}
+
+/** Les longs bancs blancs à lattes. */
+function bancsBlancs(
+  city: City,
+  peinture: (c: THREE.ColorRepresentation, o?: any) => THREE.MeshStandardMaterial,
+) {
   // longs bancs blancs à lattes
   const N: any[] = [],
     banc = (x: number, z: number, y: number) => {

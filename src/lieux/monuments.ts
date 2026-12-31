@@ -19,6 +19,7 @@ import { rng, toon, mk, tex } from '../image/textures.js';
 import { boiteArrondie } from '../commun/geo.js';
 import { marcheCouvert } from './marche.js';
 import type { City } from '../ville/ville.js';
+import type { Hasard } from '../commun/types.js';
 
 function molant(city: City) {
   const b = city.D.b.find((q) => /Hôtel du Molant/.test(q.n || ''));
@@ -75,6 +76,19 @@ export function placesLife(city: City) {
     const o = { x, z };
     return !city.inBuilding(x, z) && !city.onRoad(x, z, marge) && !city.push(o, r);
   };
+  etalsAutourDesHalles(city, libre, R, peinture, boite);
+  lampadairesAnciens(city, libre, R, peinture);
+  city.lamps.push(...marcheCouvert(city, peinture, boite));
+}
+
+/** Les étals en plein air autour des halles. */
+function etalsAutourDesHalles(
+  city: City,
+  libre: (x: number, z: number, r: number, marge: number) => boolean,
+  R: Hasard,
+  peinture: (c: THREE.ColorRepresentation, o?: any) => THREE.MeshStandardMaterial,
+  boite: (w: number, h: number, d: number, x: number, y: number, z: number) => THREE.BufferGeometry,
+) {
   const st: any[] = [],
     cs = ['#b5352e', '#2f6b4a', '#2b5b8c', '#d99a2b'],
     by = cs.map((): any[] => []);
@@ -152,6 +166,15 @@ export function placesLife(city: City) {
       st,
     );
   }
+}
+
+/** Les lampadaires à deux bras du centre ancien. */
+function lampadairesAnciens(
+  city: City,
+  libre: (x: number, z: number, r: number, marge: number) => boolean,
+  R: Hasard,
+  peinture: (c: THREE.ColorRepresentation, o?: any) => THREE.MeshStandardMaterial,
+) {
   const L = [];
   for (const [x, z] of [
     [24, 28],
@@ -199,5 +222,4 @@ export function placesLife(city: City) {
     L,
     false,
   );
-  city.lamps.push(...marcheCouvert(city, peinture, boite));
 }

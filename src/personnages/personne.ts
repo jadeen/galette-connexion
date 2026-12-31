@@ -207,34 +207,10 @@ export class Person {
       }
     };
     if (m == 'velo') {
-      const lissage = Math.sin(this.ph),
-        g = Math.cos(this.ph);
-      this.ph += dt * v * 0.9;
-      tourne(0, 0.32);
-      tourne(1, 0.1);
-      tourne(2, -0.25 + teteHaut, teteCote);
-      tourne(7, -1.05 + lissage * 0.42, 0, 0);
-      tourne(8, 1.25 - g * 0.45);
-      tourne(9, 0);
-      tourne(10, -1.05 - lissage * 0.42, 0, 0);
-      tourne(11, 1.25 + g * 0.45);
-      tourne(12, 0);
-      const b2 = [-1.15, -0.08, -0.1, 0, 0.35, 1];
-      bras([b2, b2]);
-      bassin = 0.93;
+      bassin = poseVelo({ personne: this, dt, v, tourne, teteHaut, teteCote, bras });
     }
     if (m == 'sit') {
-      tourne(0, 0);
-      tourne(1, 0.08);
-      tourne(2, teteHaut, teteCote);
-      for (const i of [7, 10]) {
-        tourne(i, -1.45, 0, i == 7 ? -0.1 : 0.1);
-        tourne(i + 1, 1.35);
-        tourne(i + 2, 0);
-      }
-      const g = [-1.05, -0.12, -0.35, 0, 1.1, 1];
-      bras([g, g]);
-      bassin = 0.5;
+      bassin = poseAssis(tourne, teteHaut, teteCote, bras);
     } else if (m == 'fall') {
       tourne(0, -1.5);
       tourne(1, 0.15);
@@ -261,174 +237,298 @@ export class Person {
       tourne(10, 0.2);
       tourne(11, 0.7);
     } else {
-      const ro = d.roulis * marcheur * (1 - course),
-        g2 = 1 - course;
-      tourne(
-        0,
-        course * 0.1 + d.buste * 0.25 * g2,
-        sinus * 0.07 * marcheur * nuance(d.hanche),
-        sinus * ro * 0.5 + poids * 0.035,
-      );
-      tourne(
-        1,
-        0.02 + course * 0.13 + souffle + d.buste * g2,
-        -sinus * 0.13 * marcheur * nuance(d.epaule) + teteCote * 0.18,
-        -sinus * ro - poids * 0.05,
-      );
-      tourne(
-        2,
-        -course * 0.15 +
-          d.tete * g2 +
-          (emotion.t || 0) +
-          teteHaut +
-          (o.tient == 'telephone' && !this.vise && m != 'talk' ? 0.26 : 0),
-        teteCote * 0.75 + sinus * 0.06 * marcheur * nuance(d.epaule),
-        (emotion.z || 0) + sinus * ro * 0.5,
+      bassin = poseDebout({
+        personne: this,
+        d,
+        marcheur,
+        course,
+        tourne,
+        sinus,
+        nuance,
+        poids,
+        souffle,
+        teteCote,
+        emotion,
+        teteHaut,
+        o,
+        m,
         doux,
-      );
-      const ec = d.ecart * g2,
-        se = d.serre * g2,
-        ge = nuance(d.genou);
-      for (const [S, i] of [
-        [1, 7],
-        [-1, 10],
-      ]) {
-        const ss = sinus * S,
-          cc = cosinus * S;
-        tourne(i, -ss * amplitude - course * 0.15, S * d.pieds * g2, S * (ec * 0.35 - se) + poids * 0.03);
-        tourne(
-          i + 1,
-          marcheur * (0.12 + Math.max(0, cc) * (0.65 * ge + course * 0.95)) + (poids * S < -0.3 ? 0.12 : 0),
-        );
-        tourne(i + 2, -ss * 0.2 * marcheur - (poids * S < -0.3 ? 0.1 : 0));
-      }
-      let g = this.geste && GESTE[this.geste];
-      if (m == 'talk') {
-        const largeur = PARLE[this.emo || 'neutre'] || PARLE.neutre;
-        g = GESTE[largeur[Math.floor(t / 2.3) % largeur.length]];
-      } else if (m == 'cheer') {
-        g = GESTE.victoire;
-        bassin += Math.abs(Math.sin(t * 6)) * 0.1;
-      } else if (m == 'carry') {
-        const q = [-0.75, -0.05, -0.8, 0, 0.6, 0.5];
-        g = [q, q];
-      }
-      const tenu = o.tient && GESTE[o.tient],
-        att = this.im > 3.5 && !tenu && !g && o.attente ? GESTE[o.attente] : null,
-        viv = m == 'talk' ? 1 : 0,
-        bal = sinus * amplitude * 0.85 * d.bras;
-      const marche = [
-        bal * 0,
-        0.06 + course * 0.06 + ec * 0.8,
-        d.coude * g2 - course * 1.43,
-        0,
-        0.42 + course * 0.9,
-        0.32 + course * 0.95,
-      ];
-      let L = g ? g[0] : att ? att[0] : marche,
-        D = g ? g[1] : att ? att[1] : marche;
-      if (tenu) {
-        if (o.tient == 'baguette') L = tenu[0];
-        else D = tenu[1];
-      }
-      const agite = (bras: number[], decalage: number): number[] =>
-          viv
-            ? [
-                bras[0] + Math.sin(t * 3.1 + decalage) * 0.13,
-                bras[1] + Math.sin(t * 2.3 + decalage) * 0.05,
-                bras[2] + Math.sin(t * 4 + decalage) * 0.18,
-                bras[3],
-                bras[4],
-                bras[5],
-              ]
-            : bras,
-        balL = L == marche ? bal : 0,
-        balD = D == marche ? -bal : 0;
-      L = [...agite(L, 0)];
-      D = [...agite(D, 2)];
-      L[0] += balL;
-      D[0] += balD;
-      if (this.geste == 'salut') D[3] = 1.15 + Math.sin(t * 11) * 0.35;
-      if (this.geste == 'menace') D[2] += Math.sin(t * 13) * 0.28;
-      bras([L, D], 0, g || att ? doux : rapide);
-      if (o.tient == 'canne' && D[0] < 0.5)
-        b[NUMERO.mainR].rotation.x =
-          -b[NUMERO.armR].rotation.x - b[NUMERO.foreR].rotation.x - b[1].rotation.x; // la canne reste d'aplomb
+        cosinus,
+        amplitude,
+        t,
+        bassin,
+        bras,
+        rapide,
+        b,
+      }); // la canne reste d'aplomb
     }
-    // ---------- visage ----------
-    this.cl -= dt;
-    if (this.cl < 0) this.cl = 1.5 + Math.random() * 4;
-    const lissage = Math.min(1, dt * 13),
-      vite = Math.min(1, dt * 34),
-      etire = (os: number, axe: 'x' | 'y' | 'z', taille: number, vitesse: number = lissage) => {
-        b[os].scale[axe] += (taille - b[os].scale[axe]) * vitesse;
-      },
-      plat = (os: number, x: number, y: number, vitesse: number = lissage) => {
-        etire(os, 'x', x, vitesse);
-        etire(os, 'y', y, vitesse);
-        etire(os, 'z', Math.min(1, y > 0.02 ? 1 : 0.001), vitesse);
-      };
-    const ferme = this.cl < 0.13 ? 1 : (emotion.p ?? 0);
-    const voile = (os: number, y: number, vitesse: number) => {
-      etire(os, 'y', Math.max(0.001, y), vitesse);
-      const n = b[os].scale.y > 0.045 ? 1 : 0.001;
-      b[os].scale.x = b[os].scale.z = n;
-    };
-    voile(NUMERO.paupiere, ferme, vite);
-    voile(NUMERO.joue, emotion.j || 0, lissage);
-    const oeil = emotion.e || 1;
-    b[NUMERO.yeux].scale.set(1, b[NUMERO.yeux].scale.y + (oeil - b[NUMERO.yeux].scale.y) * lissage, 1);
-    const regard = b[NUMERO.regard];
-    regard.position.x +=
-      (this.r0.x +
-        (emotion.rx || 0) +
-        borne(teteCote - b[2].rotation.y, -0.6, 0.6) * 0.014 -
-        regard.position.x) *
-      lissage;
-    regard.position.y += (this.r0.y + (emotion.ry || 0) - regard.position.y) * lissage;
-    etire(NUMERO.regard, 'x', 1);
-    for (const S of [1, -1]) {
-      const i = NUMERO[S > 0 ? 'sourcilL' : 'sourcilR'],
-        q = b[i];
-      q.position.y +=
-        (this.s0 +
-          (emotion.sy || 0) +
-          (S > 0 ? emotion.d || 0 : 0) +
-          (m == 'talk' ? Math.max(0, Math.sin(t * 2.7)) * 0.005 : 0) -
-          q.position.y) *
-        lissage;
-      q.rotation.z += (-S * (emotion.si || 0) - q.rotation.z) * lissage;
-    }
-    const parole =
-      m == 'talk' ? borne(0.5 + 0.32 * Math.sin(t * 17) + 0.3 * Math.sin(t * 10.7 + 1), 0, 1) : 0;
-    let forme = m == 'cheer' ? 'sourire' : m == 'fall' ? 'rond' : emotion.b,
-      ouverture = m == 'cheer' ? 1.4 : m == 'fall' ? 1.4 : emotion.o,
-      largeur = emotion.w || 1;
-    if (forme == 'moue' && parole > 0.5) {
-      forme = 'rond';
-      ouverture = 0.45 + parole * 0.5;
-      largeur = 1.25;
-    } else if (parole)
-      ouverture =
-        forme == 'sourire' ? 0.3 + parole * Math.max(0.75, ouverture) : ouverture * (0.6 + parole * 0.6);
-    const vitesseBouche = m == 'talk' ? vite : lissage;
-    plat(
-      NUMERO.bouche,
-      forme == 'sourire' ? largeur : 0.001,
-      forme == 'sourire' ? ouverture : 0.001,
-      vitesseBouche,
-    );
-    plat(NUMERO.moue, forme == 'moue' ? 1 : 0.001, forme == 'moue' ? ouverture : 0.001, vitesseBouche);
-    plat(
-      NUMERO.rond,
-      forme == 'rond' ? 0.75 * largeur + ouverture * 0.25 : 0.001,
-      forme == 'rond' ? ouverture : 0.001,
-      vitesseBouche,
-    );
-    const goutte = emotion.g ? 0.85 + Math.sin(t * 5) * 0.15 : 0.001;
-    plat(NUMERO.goutte, goutte, goutte);
+    poseVisage({ personne: this, dt, b, emotion, teteCote, m, t });
     b[0].position.y += (bassin - b[0].position.y) * Math.min(1, dt * 14);
     this.m.position.set(this.x, this.y, this.z);
     this.m.rotation.y = this.yaw;
   }
+}
+
+/** Ce que les étapes de pose se partagent. Chacune ne reçoit que ce dont elle a besoin. */
+interface PartagePose {
+  personne?: Person;
+  dt?: number;
+  v?: number;
+  tourne?: (os: number, x: number, y?: number, z?: number, vitesse?: number) => void;
+  teteHaut?: number;
+  teteCote?: number;
+  bras?: (gestes: number[][], balancement?: number, vif?: number) => void;
+  d?: any;
+  marcheur?: number;
+  course?: number;
+  sinus?: number;
+  nuance?: (a: number) => number;
+  poids?: number;
+  souffle?: number;
+  emotion?: any;
+  o?: Look;
+  m?: string;
+  doux?: number;
+  cosinus?: number;
+  amplitude?: number;
+  t?: number;
+  bassin?: number;
+  rapide?: number;
+  b?: THREE.Bone<THREE.Object3DEventMap>[];
+}
+
+/** À vélo. */
+function poseVelo({ personne, dt, v, tourne, teteHaut, teteCote, bras }: PartagePose) {
+  const lissage = Math.sin(personne.ph),
+    g = Math.cos(personne.ph);
+  personne.ph += dt * v * 0.9;
+  tourne(0, 0.32);
+  tourne(1, 0.1);
+  tourne(2, -0.25 + teteHaut, teteCote);
+  tourne(7, -1.05 + lissage * 0.42, 0, 0);
+  tourne(8, 1.25 - g * 0.45);
+  tourne(9, 0);
+  tourne(10, -1.05 - lissage * 0.42, 0, 0);
+  tourne(11, 1.25 + g * 0.45);
+  tourne(12, 0);
+  const b2 = [-1.15, -0.08, -0.1, 0, 0.35, 1];
+  bras([b2, b2]);
+  const bassin = 0.93;
+  return bassin;
+}
+
+/** Assis. */
+function poseAssis(
+  tourne: (os: number, x: number, y?: number, z?: number, vitesse?: number) => void,
+  teteHaut: number,
+  teteCote: number,
+  bras: (gestes: number[][], balancement?: number, vif?: number) => void,
+) {
+  tourne(0, 0);
+  tourne(1, 0.08);
+  tourne(2, teteHaut, teteCote);
+  for (const i of [7, 10]) {
+    tourne(i, -1.45, 0, i == 7 ? -0.1 : 0.1);
+    tourne(i + 1, 1.35);
+    tourne(i + 2, 0);
+  }
+  const g = [-1.05, -0.12, -0.35, 0, 1.1, 1];
+  bras([g, g]);
+  const bassin = 0.5;
+  return bassin;
+}
+
+/** Debout : marche, course, gestes des bras et objet tenu. */
+function poseDebout({
+  personne,
+  d,
+  marcheur,
+  course,
+  tourne,
+  sinus,
+  nuance,
+  poids,
+  souffle,
+  teteCote,
+  emotion,
+  teteHaut,
+  o,
+  m,
+  doux,
+  cosinus,
+  amplitude,
+  t,
+  bassin,
+  bras,
+  rapide,
+  b,
+}: PartagePose) {
+  const ro = d.roulis * marcheur * (1 - course),
+    g2 = 1 - course;
+  tourne(
+    0,
+    course * 0.1 + d.buste * 0.25 * g2,
+    sinus * 0.07 * marcheur * nuance(d.hanche),
+    sinus * ro * 0.5 + poids * 0.035,
+  );
+  tourne(
+    1,
+    0.02 + course * 0.13 + souffle + d.buste * g2,
+    -sinus * 0.13 * marcheur * nuance(d.epaule) + teteCote * 0.18,
+    -sinus * ro - poids * 0.05,
+  );
+  tourne(
+    2,
+    -course * 0.15 +
+      d.tete * g2 +
+      (emotion.t || 0) +
+      teteHaut +
+      (o.tient == 'telephone' && !personne.vise && m != 'talk' ? 0.26 : 0),
+    teteCote * 0.75 + sinus * 0.06 * marcheur * nuance(d.epaule),
+    (emotion.z || 0) + sinus * ro * 0.5,
+    doux,
+  );
+  const ec = d.ecart * g2,
+    se = d.serre * g2,
+    ge = nuance(d.genou);
+  for (const [S, i] of [
+    [1, 7],
+    [-1, 10],
+  ]) {
+    const ss = sinus * S,
+      cc = cosinus * S;
+    tourne(i, -ss * amplitude - course * 0.15, S * d.pieds * g2, S * (ec * 0.35 - se) + poids * 0.03);
+    tourne(
+      i + 1,
+      marcheur * (0.12 + Math.max(0, cc) * (0.65 * ge + course * 0.95)) + (poids * S < -0.3 ? 0.12 : 0),
+    );
+    tourne(i + 2, -ss * 0.2 * marcheur - (poids * S < -0.3 ? 0.1 : 0));
+  }
+  let g = personne.geste && GESTE[personne.geste];
+  if (m == 'talk') {
+    const largeur = PARLE[personne.emo || 'neutre'] || PARLE.neutre;
+    g = GESTE[largeur[Math.floor(t / 2.3) % largeur.length]];
+  } else if (m == 'cheer') {
+    g = GESTE.victoire;
+    bassin += Math.abs(Math.sin(t * 6)) * 0.1;
+  } else if (m == 'carry') {
+    const q = [-0.75, -0.05, -0.8, 0, 0.6, 0.5];
+    g = [q, q];
+  }
+  const tenu = o.tient && GESTE[o.tient],
+    att = personne.im > 3.5 && !tenu && !g && o.attente ? GESTE[o.attente] : null,
+    viv = m == 'talk' ? 1 : 0,
+    bal = sinus * amplitude * 0.85 * d.bras;
+  const marche = [
+    bal * 0,
+    0.06 + course * 0.06 + ec * 0.8,
+    d.coude * g2 - course * 1.43,
+    0,
+    0.42 + course * 0.9,
+    0.32 + course * 0.95,
+  ];
+  let L = g ? g[0] : att ? att[0] : marche,
+    D = g ? g[1] : att ? att[1] : marche;
+  if (tenu) {
+    if (o.tient == 'baguette') L = tenu[0];
+    else D = tenu[1];
+  }
+  const agite = (bras: number[], decalage: number): number[] =>
+      viv
+        ? [
+            bras[0] + Math.sin(t * 3.1 + decalage) * 0.13,
+            bras[1] + Math.sin(t * 2.3 + decalage) * 0.05,
+            bras[2] + Math.sin(t * 4 + decalage) * 0.18,
+            bras[3],
+            bras[4],
+            bras[5],
+          ]
+        : bras,
+    balL = L == marche ? bal : 0,
+    balD = D == marche ? -bal : 0;
+  L = [...agite(L, 0)];
+  D = [...agite(D, 2)];
+  L[0] += balL;
+  D[0] += balD;
+  if (personne.geste == 'salut') D[3] = 1.15 + Math.sin(t * 11) * 0.35;
+  if (personne.geste == 'menace') D[2] += Math.sin(t * 13) * 0.28;
+  bras([L, D], 0, g || att ? doux : rapide);
+  if (o.tient == 'canne' && D[0] < 0.5)
+    b[NUMERO.mainR].rotation.x = -b[NUMERO.armR].rotation.x - b[NUMERO.foreR].rotation.x - b[1].rotation.x;
+  return bassin;
+}
+
+/** Le visage : paupières, regard, sourcils et bouche. */
+function poseVisage({ personne, dt, b, emotion, teteCote, m, t }: PartagePose) {
+  // ---------- visage ----------
+  personne.cl -= dt;
+  if (personne.cl < 0) personne.cl = 1.5 + Math.random() * 4;
+  const lissage = Math.min(1, dt * 13),
+    vite = Math.min(1, dt * 34),
+    etire = (os: number, axe: 'x' | 'y' | 'z', taille: number, vitesse: number = lissage) => {
+      b[os].scale[axe] += (taille - b[os].scale[axe]) * vitesse;
+    },
+    plat = (os: number, x: number, y: number, vitesse: number = lissage) => {
+      etire(os, 'x', x, vitesse);
+      etire(os, 'y', y, vitesse);
+      etire(os, 'z', Math.min(1, y > 0.02 ? 1 : 0.001), vitesse);
+    };
+  const ferme = personne.cl < 0.13 ? 1 : (emotion.p ?? 0);
+  const voile = (os: number, y: number, vitesse: number) => {
+    etire(os, 'y', Math.max(0.001, y), vitesse);
+    const n = b[os].scale.y > 0.045 ? 1 : 0.001;
+    b[os].scale.x = b[os].scale.z = n;
+  };
+  voile(NUMERO.paupiere, ferme, vite);
+  voile(NUMERO.joue, emotion.j || 0, lissage);
+  const oeil = emotion.e || 1;
+  b[NUMERO.yeux].scale.set(1, b[NUMERO.yeux].scale.y + (oeil - b[NUMERO.yeux].scale.y) * lissage, 1);
+  const regard = b[NUMERO.regard];
+  regard.position.x +=
+    (personne.r0.x +
+      (emotion.rx || 0) +
+      borne(teteCote - b[2].rotation.y, -0.6, 0.6) * 0.014 -
+      regard.position.x) *
+    lissage;
+  regard.position.y += (personne.r0.y + (emotion.ry || 0) - regard.position.y) * lissage;
+  etire(NUMERO.regard, 'x', 1);
+  for (const S of [1, -1]) {
+    const i = NUMERO[S > 0 ? 'sourcilL' : 'sourcilR'],
+      q = b[i];
+    q.position.y +=
+      (personne.s0 +
+        (emotion.sy || 0) +
+        (S > 0 ? emotion.d || 0 : 0) +
+        (m == 'talk' ? Math.max(0, Math.sin(t * 2.7)) * 0.005 : 0) -
+        q.position.y) *
+      lissage;
+    q.rotation.z += (-S * (emotion.si || 0) - q.rotation.z) * lissage;
+  }
+  const parole = m == 'talk' ? borne(0.5 + 0.32 * Math.sin(t * 17) + 0.3 * Math.sin(t * 10.7 + 1), 0, 1) : 0;
+  let forme = m == 'cheer' ? 'sourire' : m == 'fall' ? 'rond' : emotion.b,
+    ouverture = m == 'cheer' ? 1.4 : m == 'fall' ? 1.4 : emotion.o,
+    largeur = emotion.w || 1;
+  if (forme == 'moue' && parole > 0.5) {
+    forme = 'rond';
+    ouverture = 0.45 + parole * 0.5;
+    largeur = 1.25;
+  } else if (parole)
+    ouverture =
+      forme == 'sourire' ? 0.3 + parole * Math.max(0.75, ouverture) : ouverture * (0.6 + parole * 0.6);
+  const vitesseBouche = m == 'talk' ? vite : lissage;
+  plat(
+    NUMERO.bouche,
+    forme == 'sourire' ? largeur : 0.001,
+    forme == 'sourire' ? ouverture : 0.001,
+    vitesseBouche,
+  );
+  plat(NUMERO.moue, forme == 'moue' ? 1 : 0.001, forme == 'moue' ? ouverture : 0.001, vitesseBouche);
+  plat(
+    NUMERO.rond,
+    forme == 'rond' ? 0.75 * largeur + ouverture * 0.25 : 0.001,
+    forme == 'rond' ? ouverture : 0.001,
+    vitesseBouche,
+  );
+  const goutte = emotion.g ? 0.85 + Math.sin(t * 5) * 0.15 : 0.001;
+  plat(NUMERO.goutte, goutte, goutte);
 }

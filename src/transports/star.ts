@@ -446,118 +446,16 @@ export class Star {
   /** Interroge chaque source à son rythme : retards 30 s, positions 15 s, alertes 5 min, vélos 3 min. */
   flux(maintenant: number) {
     if (maintenant > this.tt) {
-      this.tt = maintenant + 3e4;
-      this.lit('trip-update')
-        .then((E) => {
-          const m = new Map();
-          for (const e of E) {
-            const u = lire(e)[3];
-            if (!u) continue;
-            const U = lire(u[0]),
-              t = lire(U[1][0]),
-              h = new Map();
-            for (const s of U[2] || []) {
-              const S = lire(s),
-                d = S[3] || S[2],
-                w = d && lire(d[0])[2]?.[0],
-                a = lire(S[2]?.[0] || new Uint8Array())[2]?.[0];
-              if (S[4] && (w || a)) h.set(enTexte(S[4][0]).replace(/^7-/, ''), w || a);
-            }
-            m.set(numeroFinal(enTexte(t[1]?.[0])), { h, annule: t[4]?.[0] == 3 });
-          }
-          this.rt = m;
-          this.direct = Date.now();
-          this.passe = 0;
-        })
-        .catch(() => {
-          this.tt = performance.now() + 6e4;
-        });
+      litRetards(this, maintenant);
     }
     if (maintenant > this.tv) {
-      this.tv = maintenant + 15e3;
-      this.lit('vehicle-position')
-        .then((E) => {
-          const m = new Map();
-          for (const e of E) {
-            const u = lire(e)[4];
-            if (!u) continue;
-            const V = lire(u[0]),
-              t = V[1] && lire(V[1][0]),
-              p = V[2] && lire(V[2][0]);
-            if (t && p)
-              m.set(numeroFinal(enTexte(t[1]?.[0])), {
-                x: (p[2][0] + 1.68) * KX,
-                z: (48.1113 - p[1][0]) * 111200,
-                t: V[5]?.[0] || Date.now() / 1000,
-              });
-          }
-          this.pos = m;
-          this.direct = Date.now();
-        })
-        .catch(() => {
-          this.tv = performance.now() + 6e4;
-        });
+      litPositions(this, maintenant);
     }
     if (maintenant > this.ta) {
-      this.ta = maintenant + 3e5;
-      this.lit('alerts')
-        .then((E) => {
-          const m = new Map(),
-            now = Date.now() / 1000;
-          for (const e of E) {
-            const u = lire(e)[5];
-            if (!u) continue;
-            const A = lire(u[0]),
-              per = (A[1] || []).map(lire);
-            if (per.length && !per.some((p) => (p[1]?.[0] || 0) <= now && (p[2]?.[0] || 1e12) >= now))
-              continue;
-            const tr = (x: any[]) => {
-                const T = x && lire(x[0])[1];
-                return T ? enTexte(lire(T[0])[1]?.[0]).trim() : '';
-              },
-              titre = tr(A[10]),
-              corps = tr(A[11]);
-            for (const i of A[5] || []) {
-              const I = lire(i),
-                l = enTexte(I[2]?.[0]);
-              if (l)
-                (m.get(l) || m.set(l, []).get(l)).push({
-                  titre,
-                  corps,
-                  arret: enTexte(I[5]?.[0]).replace(/^7-/, ''),
-                });
-            }
-          }
-          this.alertes = m;
-        })
-        .catch(() => {});
+      litAlertes(this, maintenant);
     }
     if (maintenant > this.tb && this.veloProche) {
-      this.tb = maintenant + 18e4;
-      fetch(VELOS)
-        .then((r) => {
-          if (!r.ok) throw r.status;
-          return r.json();
-        })
-        .then((J) => {
-          const m = new Map(this.R.velos.map((v: any): [string, any] => [v.id, v]));
-          let k = 0;
-          for (const e of J.results) {
-            const v: any = m.get(String(e.idstation));
-            if (v && e.nombrevelosdisponibles != null) {
-              v.v = e.nombrevelosdisponibles;
-              v.l = e.nombreemplacementsdisponibles;
-              k++;
-            }
-          }
-          if (k) {
-            this.velosDirect = Date.now();
-            this.velosVu = (this.velosVu || 0) + 1;
-          }
-        })
-        .catch(() => {
-          this.tb = performance.now() + 9e5;
-        });
+      litVelos(this, maintenant);
     }
   }
   get enDirect() {
@@ -603,6 +501,130 @@ export class Star {
     }
     return b < 1e15 ? b : null;
   }
+}
+
+/** Les retards annoncés, course par course. */
+function litRetards(star: Star, maintenant: number) {
+  star.tt = maintenant + 3e4;
+  star
+    .lit('trip-update')
+    .then((E) => {
+      const m = new Map();
+      for (const e of E) {
+        const u = lire(e)[3];
+        if (!u) continue;
+        const U = lire(u[0]),
+          t = lire(U[1][0]),
+          h = new Map();
+        for (const s of U[2] || []) {
+          const S = lire(s),
+            d = S[3] || S[2],
+            w = d && lire(d[0])[2]?.[0],
+            a = lire(S[2]?.[0] || new Uint8Array())[2]?.[0];
+          if (S[4] && (w || a)) h.set(enTexte(S[4][0]).replace(/^7-/, ''), w || a);
+        }
+        m.set(numeroFinal(enTexte(t[1]?.[0])), { h, annule: t[4]?.[0] == 3 });
+      }
+      star.rt = m;
+      star.direct = Date.now();
+      star.passe = 0;
+    })
+    .catch(() => {
+      star.tt = performance.now() + 6e4;
+    });
+}
+
+/** La position des bus. */
+function litPositions(star: Star, maintenant: number) {
+  star.tv = maintenant + 15e3;
+  star
+    .lit('vehicle-position')
+    .then((E) => {
+      const m = new Map();
+      for (const e of E) {
+        const u = lire(e)[4];
+        if (!u) continue;
+        const V = lire(u[0]),
+          t = V[1] && lire(V[1][0]),
+          p = V[2] && lire(V[2][0]);
+        if (t && p)
+          m.set(numeroFinal(enTexte(t[1]?.[0])), {
+            x: (p[2][0] + 1.68) * KX,
+            z: (48.1113 - p[1][0]) * 111200,
+            t: V[5]?.[0] || Date.now() / 1000,
+          });
+      }
+      star.pos = m;
+      star.direct = Date.now();
+    })
+    .catch(() => {
+      star.tv = performance.now() + 6e4;
+    });
+}
+
+/** Les perturbations. */
+function litAlertes(star: Star, maintenant: number) {
+  star.ta = maintenant + 3e5;
+  star
+    .lit('alerts')
+    .then((E) => {
+      const m = new Map(),
+        now = Date.now() / 1000;
+      for (const e of E) {
+        const u = lire(e)[5];
+        if (!u) continue;
+        const A = lire(u[0]),
+          per = (A[1] || []).map(lire);
+        if (per.length && !per.some((p) => (p[1]?.[0] || 0) <= now && (p[2]?.[0] || 1e12) >= now)) continue;
+        const tr = (x: any[]) => {
+            const T = x && lire(x[0])[1];
+            return T ? enTexte(lire(T[0])[1]?.[0]).trim() : '';
+          },
+          titre = tr(A[10]),
+          corps = tr(A[11]);
+        for (const i of A[5] || []) {
+          const I = lire(i),
+            l = enTexte(I[2]?.[0]);
+          if (l)
+            (m.get(l) || m.set(l, []).get(l)).push({
+              titre,
+              corps,
+              arret: enTexte(I[5]?.[0]).replace(/^7-/, ''),
+            });
+        }
+      }
+      star.alertes = m;
+    })
+    .catch(() => {});
+}
+
+/** Les vélos et les places libres. */
+function litVelos(star: Star, maintenant: number) {
+  star.tb = maintenant + 18e4;
+  fetch(VELOS)
+    .then((r) => {
+      if (!r.ok) throw r.status;
+      return r.json();
+    })
+    .then((J) => {
+      const m = new Map(star.R.velos.map((v: any): [string, any] => [v.id, v]));
+      let k = 0;
+      for (const e of J.results) {
+        const v: any = m.get(String(e.idstation));
+        if (v && e.nombrevelosdisponibles != null) {
+          v.v = e.nombrevelosdisponibles;
+          v.l = e.nombreemplacementsdisponibles;
+          k++;
+        }
+      }
+      if (k) {
+        star.velosDirect = Date.now();
+        star.velosVu = (star.velosVu || 0) + 1;
+      }
+    })
+    .catch(() => {
+      star.tb = performance.now() + 9e5;
+    });
 }
 
 /** Écrit une attente : « proche », « 4 min » ou « 23:10 ». */

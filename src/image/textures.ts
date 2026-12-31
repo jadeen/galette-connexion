@@ -641,6 +641,14 @@ export function makeMaterials(): Matieres {
     pitch: surfaceUnie(128, 41, (S) => S.rect(0, 0, 128, 128, '#e2673f')),
     quay: surfaceUnie(512, 42, dallage('#b7a88f', 128, 64, 0.45)),
   };
+  matieresDesMonuments(M);
+  M.or = toon({ color: 0xffc52e, emissive: 0x6a3a00 });
+  matieresDuPaysage(M);
+  return M;
+}
+
+/** Pierres, briques, toits et portes des monuments. */
+function matieresDesMonuments(M: Record<string, any>) {
   // matières des monuments
   M.granit = surfaceUnie(1024, 71, dallage('#c9ae86', 204.8, 85.33, 0.34));
   M.tuf = surfaceUnie(1024, 72, dallage('#fbeac2', 204.8, 85.33, 0.14));
@@ -734,7 +742,10 @@ export function makeMaterials(): Matieres {
     S.rect(0, 0, 512, 512, '#9db4cc');
     for (let x = 0; x < 512; x += 128) S.bloc(x, -10, 14, 532, '#c2d5e6', '#5e7696', 1, 5);
   });
-  M.or = toon({ color: 0xffc52e, emissive: 0x6a3a00 });
+}
+
+/** Rails, sols, feuillages, troncs et eau. */
+function matieresDuPaysage(M: Record<string, any>) {
   {
     const c = mk(64, 64),
       g = c.getContext('2d');
@@ -795,5 +806,4 @@ export function makeMaterials(): Matieres {
     }
     M.water = toon({ map: tex(S.c), roughness: 0.3, ...avecGrain(3, 0.9) });
   }
-  return M;
 }
