@@ -3,6 +3,7 @@
  */
 import { pick, rueSuivante } from './circulation.js';
 import { monde, peds, cars, partie } from './etat.js';
+import { hallAt } from '../lieux/halles.js';
 import { Person } from '../personnages/personne.js';
 import { randomLook, LOOKS } from '../personnages/garderobe.js';
 import { scene } from './scene.js';
@@ -230,8 +231,11 @@ export function runFolk(dt: number) {
     const p = q.p,
       f = q.f,
       D = dist(p, c);
-    p.m.visible = D < 75;
-    if (D > 85) continue;
+    const portee = f.portee || 75; // à l'intérieur d'un bâtiment, on les distingue de moins loin
+    p.m.visible = D < portee;
+    if (D > portee + 10) continue;
+    // sous un toit, pas d'ombre au soleil à calculer
+    p.abrite = !!hallAt(monde.city, p.x, p.z);
     p.v = 0;
     if (!partie.talk) {
       p.vise = D < 5 && !monde.voiture ? monde.joueur : null;

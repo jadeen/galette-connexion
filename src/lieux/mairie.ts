@@ -3,11 +3,16 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { vec2, paths, PIERRE, GRANIT, TUF, rvb, Path, decale, contour, NOIR, BLANC } from './contours.js';
+import { vec2, paths, PIERRE, rvb, Path, decale, contour, NOIR, BLANC } from './contours.js';
 import { Kit } from './kit.js';
 import { mk, toon, tex } from '../image/textures.js';
+import { oculus } from './republique/outils.js';
 import type { Point } from '../commun/types.js';
 import type { City } from '../ville/ville.js';
+
+/** Le tuffeau presque blanc des étages, et le granit gris-brun du rez-de-chaussée. */
+const TUF = [1.03, 1.08, 1.2],
+  GRANIT = [0.9, 0.93, 1.02];
 
 export const statue = (ailes: any) =>
   mergeGeometries([
@@ -77,6 +82,7 @@ export function mairie(city: City) {
     [-13.2, 35.2],
   ];
   ailes(ring, K);
+  oeilsDeBoeuf(city, ring, K);
   const zc = corpsCentral(K);
   // tour de l'horloge
   const X = -3.2,
@@ -127,6 +133,7 @@ function ailes(ring: Point[], K: Kit) {
       {
         h: 6.2,
         m: 'granit',
+        c: GRANIT,
         op: (i) =>
           cachee(i)
             ? null
@@ -180,6 +187,35 @@ function ailes(ring: Point[], K: Kit) {
   K.band(ring, 11.75, 0.24, 0.16);
   K.band(ring, 14.6, 0.35, 0.35);
   K.band(ring, 14.95, 0.32, 0.75);
+}
+
+/** Les lucarnes rondes du toit, en retrait au-dessus de la corniche. */
+function oeilsDeBoeuf(city: City, ring: Point[], K: Kit) {
+  const b = city.D.b.find((q) => /Hôtel-de-Ville de R/.test(q.n || '')),
+    recul = Math.max(...(b?.rv || [0, 0, 11]).filter((_, i) => i % 3 == 2)),
+    pente = 9 / recul;
+  for (const P of paths(ring)) {
+    const face = P.frame(P.L / 2).n[0] > 0.5;
+    if (!face || P.L < 8) continue;
+    const places = P.L > 20 && P.p.length == 2 ? [0.2, 0.5, 0.8] : [0.35, 0.7];
+    for (const k of places) {
+      const f = P.frame(P.L * k),
+        o = -2.1,
+        y = 15.2 + 2.1 * pente + 0.85,
+        a = Math.atan2(f.n[0], f.n[1]);
+      if (Math.abs(f.o[1] + 6.9) < 7 && f.o[0] < 5) continue;
+      K.put(
+        'slate',
+        new THREE.CylinderGeometry(1.02, 1.02, 2.6, 16)
+          .rotateX(Math.PI / 2)
+          .translate(0, 0, -1.35)
+          .rotateY(a)
+          .translate(f.o[0] + f.n[0] * o, y, f.o[1] + f.n[1] * o),
+      );
+      oculus(K, f, 0, y, 0.72, o, PIERRE, 1.1);
+      K.box(f, 2.5, 0.4, 0.7, 0, y - 1.2, o, 'uni', PIERRE);
+    }
+  }
 }
 
 /** Le corps central : grande niche vide, colonnes jumelées et fronton. */

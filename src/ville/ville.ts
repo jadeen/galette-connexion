@@ -5,7 +5,8 @@
  * d'étages. Le code en déduit des murs, une corniche, un toit, puis dessine rues, parcs et quais.
  *
  * Ce fichier contient la classe et l'ordre de la construction (build). Ses méthodes sont rangées par thème
- * dans les fichiers voisins : obstacles, chemins, batiments, reperes, sols, mobilier, cartes.
+ * dans les fichiers voisins : obstacles, chemins, batiments, reperes, sols, trottoirs,
+ * mobilier, cartes.
  *
  * Trois idées reviennent partout :
  * - on n'envoie jamais un objet à la fois à la carte graphique : tous les triangles d'une même matière
@@ -43,6 +44,8 @@ import type { CheminsVille } from './chemins.js';
 import type { BatimentsVille } from './batiments.js';
 import type { ReperesVille } from './reperes.js';
 import type { SolsVille } from './sols.js';
+import { trottoirs } from './trottoirs.js';
+import type { TrottoirsVille } from './trottoirs.js';
 import type { MobilierVille } from './mobilier.js';
 import type { CartesVille } from './cartes.js';
 import type {
@@ -59,7 +62,15 @@ import type {
 
 /** Ce que quartiers.ts ajoute à la ville, et dont la construction a besoin. */
 export interface Ville
-  extends ObstaclesVille, CheminsVille, BatimentsVille, ReperesVille, SolsVille, MobilierVille, CartesVille {
+  extends
+    ObstaclesVille,
+    CheminsVille,
+    BatimentsVille,
+    ReperesVille,
+    SolsVille,
+    TrottoirsVille,
+    MobilierVille,
+    CartesVille {
   tuile(x: number, z: number): any;
   ici(x: number, z: number): any;
   decouper(): void;
@@ -143,6 +154,8 @@ export class Ville {
   mapc: Toile;
   /** Halles, marché, galeries couvertes et arbres en boule, remplis par les fichiers de lieux/. */
   halls: any[];
+  /** Autres salles où l'on entre : { contour, x0, x1, z0, z1, nom, plafond(x, z) }. */
+  salles: any[];
   folk: any[];
   abris: number[][];
   boules: any[];
@@ -271,7 +284,7 @@ export class Ville {
       objet = new THREE.Mesh(sac.geo(), this.M[matiere]),
       auSol = matiere[0] == '_';
     objet.receiveShadow = true;
-    objet.castShadow = !auSol && matiere != 'rail' && matiere != 'verriere';
+    objet.castShadow = !auSol && matiere != 'rail' && matiere != 'verriere' && !matiere.startsWith('int_');
     objet.matrixAutoUpdate = false;
     objet.geometry.computeBoundingSphere();
 
@@ -318,6 +331,7 @@ export class Ville {
         s.w = r.w;
         s.n = r.n;
         s.b = r.b;
+        s.k = r.k;
       }
     this.grid = sv;
   }
@@ -354,7 +368,7 @@ export class Ville {
 }
 
 // Les méthodes rangées dans les fichiers voisins rejoignent la classe.
-Object.assign(Ville.prototype, obstacles, chemins, batiments, reperes, sols, mobilier, cartes);
+Object.assign(Ville.prototype, obstacles, chemins, batiments, reperes, sols, trottoirs, mobilier, cartes);
 
 /** La ville complète : la construction (ci-dessus) et le chargement par secteurs (quartiers.ts). */
 export class City extends Quartiers(Ville) {}

@@ -57,6 +57,7 @@ export async function boot() {
       if (monde.city.inWater(c.x + a, c.z + b)) return true;
     return false;
   };
+  Person.marche = (x, z) => monde.city.marche(x, z);
   creeJoueur();
   const { libre, marche, lieux } = placePersonnages();
   placeVehicules(libre, marche, lieux);

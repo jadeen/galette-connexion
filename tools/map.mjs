@@ -186,7 +186,8 @@ for (const rel of R)
   if (rel.tags?.building) {
     const g = rings(rel);
     for (const o of g.outer) src.push({ id: rel.id, t: rel.tags, o, h: g.inner.filter((i) => pip(i[0], o)) });
-    rel.members.forEach((m) => used.add(m.ref));
+    // « outline » : le contour général d'un bâtiment décrit en plusieurs volumes, à garder tel quel
+    rel.members.forEach((m) => m.role != 'outline' && used.add(m.ref));
   }
 for (const w of W.values())
   if (w.tags?.building && !used.has(w.id) && w.nodes[0] == w.nodes.at(-1))
@@ -365,10 +366,13 @@ const WD = {
   path: 1.6,
   steps: 2.4,
 };
+// escaliers et passerelles intérieurs des Champs Libres, et l'allée qui finit dans leur porte
+const DEDANS = new Set([413469067, 510721377, 510721378, 510721379, 510721380, 510721385, 625759541]);
 for (const w of W.values()) {
   const t = w.tags || {};
   const h = t.highway;
   if (
+    DEDANS.has(w.id) ||
     !WD[h] ||
     (t.area == 'yes' && h != 'pedestrian') ||
     t.indoor == 'yes' ||

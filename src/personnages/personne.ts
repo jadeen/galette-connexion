@@ -20,6 +20,12 @@ let dernierAffinage = 0;
 
 /** Une personne : le joueur, un passant ou un personnage de l'histoire. */
 export class Person {
+  /** Hauteur du sol sous les pieds, donnée par la ville (bordures de trottoir). */
+  static marche: (x: number, z: number) => number = () => 0;
+  /** Hauteur de la marche sur laquelle on se tient, adoucie. */
+  pas = 0;
+  /** Vrai sous le toit d'un bâtiment ouvert : pas d'ombre au soleil à calculer. */
+  abrite = false;
   /** Look : vêtements, taille, coiffure, objets tenus. */
   o: Look;
   /** Os, dans l'ordre de OS. */
@@ -125,7 +131,7 @@ export class Person {
       this.fin = proche;
       this.m.geometry = body(this.o, !proche);
     }
-    this.m.castShadow = distance < reglage.champ * 0.7;
+    this.m.castShadow = !this.abrite && distance < reglage.champ * 0.7;
     this.m.layers.mask = distance < Math.max(70, reglage.relief * 1.2) ? 1 : 0;
   }
   /** Vitesse de marche propre à cette personne. */
@@ -267,7 +273,10 @@ export class Person {
     }
     poseVisage({ personne: this, dt, b, emotion, teteCote, m, t });
     b[0].position.y += (bassin - b[0].position.y) * Math.min(1, dt * 14);
-    this.m.position.set(this.x, this.y, this.z);
+    // on monte sur les bordures, sauf en métro, en selle ou en plein saut
+    const pied = this.y >= 0 && this.y < 0.3 && m != 'sit' && m != 'velo' ? Person.marche(this.x, this.z) : 0;
+    this.pas += (pied - this.pas) * Math.min(1, dt * 16);
+    this.m.position.set(this.x, this.y + this.pas, this.z);
     this.m.rotation.y = this.yaw;
   }
 }

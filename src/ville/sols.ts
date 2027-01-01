@@ -94,10 +94,19 @@ export const sols = {
     couche('_grass', 'grass', 1, 0.02);
     couche('_plaza', 'plaza', 2, 0.025);
     couche('_pitch', 'pitch', 2, 0.03);
+    couche('_esplanade', 'asphalt', 2, 0.025);
+    this.M._esplanade.color.setRGB(1.62, 1.62, 1.16); // enrobé gris clair
+    couche('_disque', 'plaza', 2.6, 0.032);
+    this.M._disque.color.setRGB(0.98, 1.08, 1.3); // dalles pâles
     couche('_sand', 'sand', 3, 0.035);
     couche('_ped', 'cobble', 3, 0.04);
     couche('_kerb', 'kerb', 4, 0.05);
     couche('_road', 'asphalt', 5, 0.06);
+    this.M._road.color.set('#b9b6c8'); // plus sombre que le trottoir
+    couche('_trottoir', 'ground', 1.5, 0.022);
+    this.M._trottoir.color.setRGB(1.05, 1.16, 1.4); // dalles claires et grises
+    couche('_bord', 'kerb', 0, 0);
+    this.M._bord.color.set('#ccc8d4'); // granit
     couche('_mark', 'kerb', 7, 0.075);
     this.M._mark.color.set(0xffffff);
     this.M._mark.map = null;
@@ -166,6 +175,7 @@ export const sols = {
 
   /** Dessine un espace vert, un terrain de sport ou une place, selon sa nature. */
   vert(this: Ville, espace: any) {
+    if (espace.n == 'Esplanade Charles de Gaulle') return esplanade(this, espace.pts);
     this.poly(
       { park: '_grass', grass: '_grass', pitch: '_pitch', plaza: '_plaza', rail: '_ballast' }[
         espace.k as string
@@ -268,6 +278,7 @@ function* chaussees(ville: Ville, carre: any, drive: RegExp, n: number): Generat
     else if (drive.test(r.k)) {
       ville.ribbon('_kerb', r.pts, r.w + 0.5, 2);
       ville.ribbon('_road', r.pts, r.w, 5);
+      ville.trottoir(r);
       if (/prim|second|tert/.test(r.k) && !r.o)
         for (let i = 1; i < r.pts.length; i++) {
           const a = r.pts[i - 1],
@@ -304,7 +315,7 @@ function* chaussees(ville: Ville, carre: any, drive: RegExp, n: number): Generat
           );
           break;
         }
-    if (++n % 12 == 0) yield;
+    if (++n % 12 == 0 || (/ary|resid/.test(r.k) && ville.cur)) yield;
   }
   return n;
 }
@@ -328,6 +339,44 @@ function passagesPietons(ville: Ville, carre: any) {
         false,
       );
     }
+  }
+}
+
+/** Le sol de l'esplanade Charles-de-Gaulle : de l'enrobé, et deux grands disques de dalles cernés de clair. */
+function esplanade(ville: Ville, contour: Point[]) {
+  ville.poly('_esplanade', contour, [], 6);
+  const rond = (x: number, z: number, r: number): Point[] =>
+    Array.from({ length: 56 }, (_, i): Point => {
+      const a = (i / 56) * 2 * Math.PI;
+      return [x + Math.cos(a) * r, z + Math.sin(a) * r];
+    });
+  // les joints pâles qui traversent la place
+  const joint = (a: Point, b: Point) => ville.ribbon('_disque', [a, b], 0.22, 7, false);
+  for (const [a, b] of [
+    [
+      [219, 536],
+      [243, 659],
+    ],
+    [
+      [282, 523],
+      [306, 646],
+    ],
+    [
+      [207, 577],
+      [306, 556],
+    ],
+    [
+      [217, 625],
+      [317, 604],
+    ],
+  ] as Point[][])
+    joint(a, b);
+  for (const [x, z, r] of [
+    [256, 571, 27],
+    [262, 622, 16],
+  ]) {
+    ville.poly('_disque', rond(x, z, r), [], 7);
+    ville.poly('_disque', rond(x, z, r + 1.6), [rond(x, z, r + 0.6)], 3);
   }
 }
 

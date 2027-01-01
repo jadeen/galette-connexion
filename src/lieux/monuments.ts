@@ -15,6 +15,14 @@ import { mairie, QUART } from './mairie.js';
 import { opera } from './opera.js';
 import { parlement } from './parlement.js';
 import { halles, hallAt } from './halles.js';
+import { tnb, ubu } from './janvier/tnb.js';
+import { france3 } from './janvier/france3.js';
+import { zola } from './janvier/zola.js';
+import { cpam, impots, ricoeur } from './janvier/gambetta.js';
+import { champsLibres, le360 } from './janvier/champs-libres.js';
+import { gensDuHall } from './janvier/hall.js';
+import { placeDeGaulle } from './janvier/place-de-gaulle.js';
+import { liberte, pathe } from './janvier/esplanade.js';
 import { rng, toon, mk, tex } from '../image/textures.js';
 import { boiteArrondie } from '../commun/geo.js';
 import { marcheCouvert } from './marche.js';
@@ -64,6 +72,18 @@ export function monuments(city: City) {
   parlement(city);
   halles(city);
   molant(city);
+  tnb(city);
+  ubu(city);
+  france3(city);
+  zola(city);
+  liberte(city);
+  pathe(city);
+  cpam(city);
+  impots(city);
+  ricoeur(city);
+  champsLibres(city);
+  le360(city);
+  placeDeGaulle(city);
 }
 
 // marché du samedi autour des halles et lampadaires à deux lanternes sur les places
@@ -79,6 +99,7 @@ export function placesLife(city: City) {
   etalsAutourDesHalles(city, libre, R, peinture, boite);
   lampadairesAnciens(city, libre, R, peinture);
   city.lamps.push(...marcheCouvert(city, peinture, boite));
+  city.folk.push(...gensDuHall(city));
 }
 
 /** Les étals en plein air autour des halles. */

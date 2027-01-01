@@ -75,6 +75,8 @@ export interface Segment {
   w?: number;
   n?: string;
   b?: number;
+  /** Nature de la rue (voir Rue). */
+  k?: string;
   /** Vrai s'il borde une bouche de métro : la caméra passe au travers. */
   seuil?: any;
   /** Sorte d'obstacle : 0 pour un mur, 1 pour un muret bas. */

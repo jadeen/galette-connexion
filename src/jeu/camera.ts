@@ -9,6 +9,7 @@ import { folk } from './passants.js';
 import { dist, entre, aBord, moi, tourMin, borne } from './outils.js';
 import { doigt as DOIGT } from './tactile.js';
 import { hallAt, plafond } from '../lieux/halles.js';
+import { sousCoffre } from '../lieux/janvier/hall.js';
 import { abri } from '../lieux/republique/immeubles.js';
 
 const champ = (angle: number): number =>
@@ -112,6 +113,7 @@ export function camera(dt: number) {
     cam.position.y,
     abri(monde.city, ici.x, ici.z),
     abri(monde.city, cam.position.x, cam.position.z),
+    sousCoffre(monde.city, cam.position.x, cam.position.z),
   );
   vue.choc *= Math.exp(-dt * 6);
   cam.position.y += Math.sin(partie.t * 60) * vue.choc * 0.05;

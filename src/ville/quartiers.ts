@@ -35,7 +35,7 @@ export const delta = (valeurs: number[]): Point[] => {
 }; // points écrits par différences, en décimètres
 const BORD = 45; // un carré touche aux bâtiments voisins
 /** Numéro du carré qui contient un point. */
-const cle = (x: number, z: number): number => Math.floor(x / TQ) * 1000 + Math.floor(z / TQ);
+export const cle = (x: number, z: number): number => Math.floor(x / TQ) * 1000 + Math.floor(z / TQ);
 const loin = (carre: any, x: number, z: number): number =>
   Math.hypot(Math.max(carre.x - x, 0, x - carre.x - TQ), Math.max(carre.z - z, 0, z - carre.z - TQ)); // distance au carré
 

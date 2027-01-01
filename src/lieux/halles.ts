@@ -3,6 +3,7 @@
  */
 import { Kit } from './kit.js';
 import { FER, rvb, paths, Path, GRANIT, BLANC, NOIR, decale } from './contours.js';
+import { inside } from '../ville/outils.js';
 import type { City } from '../ville/ville.js';
 import type { Point } from '../commun/types.js';
 import type { Teinte } from '../commun/types.js';
@@ -211,15 +212,16 @@ const local = (halle: any, x: number, z: number): Point => [
   (x - halle.x) * halle.n[0] + (z - halle.z) * halle.n[1],
 ];
 
-/** Halle dans laquelle se trouve le point, ou undefined. */
-export const hallAt = (city: City, x: number, z: number) =>
-  city.halls.find((h) => {
+/** Halle, ou autre grande salle ouverte au public, dans laquelle se trouve le point ; sinon undefined. */
+export const hallAt = (city: City, x: number, z: number): any =>
+  city.halls?.find((h) => {
     const [u, v] = local(h, x, z);
     return Math.abs(u) < h.L && Math.abs(v) < h.W;
-  });
+  }) || city.salles?.find((s) => x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1 && inside(x, z, s.contour));
 
-/** Hauteur sous le toit d'une halle, pour y garder la caméra. */
+/** Hauteur sous le toit d'une halle ou d'une salle, pour y garder la caméra. */
 export const plafond = (halle: any, x: number, z: number): number => {
+  if (halle.plafond) return halle.plafond(x, z);
   const [u, v] = local(halle, x, z),
     d = Math.min(halle.L - Math.abs(u), halle.W - Math.abs(v));
   return d > 8.3 ? 10.6 : 5.6 + Math.max(0, d) * 0.3;

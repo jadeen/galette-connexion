@@ -20,9 +20,14 @@ export class Kit {
   cx: number;
   cz: number;
   R: Hasard;
+  /** « int_ » pour un intérieur : ses surfaces sont rangées à part, et ne portent pas d'ombre (voir ville.ts). */
+  prefixe = '';
+  /** Les pièces de moins de 20 cm ont des arêtes nettes : l'arrondi ne s'y voit pas, et coûte quatre fois plus. */
+  net: boolean;
 
-  constructor(city: City, cx: number, cz: number) {
+  constructor(city: City, cx: number, cz: number, net = false) {
     this.c = city;
+    this.net = net;
     this.cx = cx;
     this.cz = cz;
     this.R = rng((cx * 31 + cz) | 0);
@@ -36,7 +41,7 @@ export class Kit {
     uv: number[][],
     teinte: Teinte,
   ) {
-    const B = this.c.buf(this.cx, this.cz, matiere),
+    const B = this.c.buf(this.cx, this.cz, this.prefixe + matiere),
       numeros = points.map((p, i) =>
         B.v(p[0], p[1], p[2], normale[0], normale[1], normale[2], uv[i][0], uv[i][1], teinte),
       );
@@ -68,7 +73,46 @@ export class Kit {
     );
   }
   put(matiere: string, forme: THREE.BufferGeometry, teinte: Teinte = BLANC) {
-    this.c.geo(this.cx, this.cz, matiere, forme, teinte);
+    this.c.geo(this.cx, this.cz, this.prefixe + matiere, forme, teinte);
+  }
+  /** Boîte aux arêtes douces, ou nettes si la pièce est trop fine pour qu'on voie la différence. */
+  bloc(w: number, h: number, d: number): THREE.BufferGeometry {
+    return this.net && Math.min(w, h, d) < 0.2 ? new THREE.BoxGeometry(w, h, d) : boiteArrondie(w, h, d);
+  }
+  /**
+   * Pierre en relief, collée au mur : une face et quatre bords en biais, sans dos. 10 triangles au lieu de 44.
+   * u : place le long du mur ; y : bas ; d : saillie.
+   */
+  plaque(f: Repere, w: number, h: number, d: number, u: number, y: number, matiere: string, teinte: Teinte) {
+    const c = Math.min(0.05, w / 4, h / 4),
+      p = (a: number, b: number, o: number) => [
+        f.o[0] + f.t[0] * (u + a) + f.n[0] * o,
+        y + h / 2 + b,
+        f.o[1] + f.t[1] * (u + a) + f.n[1] * o,
+      ],
+      coins = [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1],
+      ],
+      face = coins.map(([a, b]) => p(a * (w / 2 - c), b * (h / 2 - c), d)),
+      pied = coins.map(([a, b]) => p((a * w) / 2, (b * h) / 2, 0)),
+      uv = (q: number[]): Point => [(q[0] + q[2]) / 4, q[1] / 4];
+    this.quad(matiere, face, [f.n[0], 0, f.n[1]], face.map(uv), teinte);
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4,
+        a = (coins[i][0] + coins[j][0]) * 0.35,
+        b = (coins[i][1] + coins[j][1]) * 0.35,
+        bord = [pied[i], pied[j], face[j], face[i]];
+      this.quad(
+        matiere,
+        bord,
+        [f.n[0] * 0.7 + f.t[0] * a, b, f.n[1] * 0.7 + f.t[1] * a],
+        bord.map(uv),
+        teinte,
+      );
+    }
   }
   // boîte posée contre un mur : w le long du mur, d en saillie
   /** u : place le long du mur ; y : hauteur ; o : avancée vers la rue. */
@@ -83,7 +127,7 @@ export class Kit {
     matiere: string,
     teinte: Teinte,
   ) {
-    const g = boiteArrondie(w, h, d);
+    const g = this.bloc(w, h, d);
     g.rotateY(Math.atan2(repere.n[0], repere.n[1]));
     g.translate(
       repere.o[0] + repere.t[0] * u + repere.n[0] * o,
@@ -171,14 +215,13 @@ export class Kit {
               y +
               0.1 +
               Math.floor((this.R() * (hauteur - bh - 0.1)) / (rough ? 0.25 : 1 / 3)) * (rough ? 0.25 : 1 / 3);
-          this.box(
+          this.plaque(
             g,
             bw,
             bh,
-            0.14,
+            rough ? 0.1 : 0.075,
             u,
             v,
-            rough ? 0.03 : 0.005,
             rough ? 'uni' : matiere,
             rough
               ? rvb(['#b98a72', '#96697a', '#c79a78', '#a27f8a'][(this.R() * 4) | 0])
@@ -477,7 +520,7 @@ export class Kit {
     o.position.copy(A).addScaledVector(D, 0.5);
     o.lookAt(new THREE.Vector3(...b));
     o.updateMatrix();
-    this.put(matiere, boiteArrondie(w, h, D.length()).applyMatrix4(o.matrix), teinte);
+    this.put(matiere, this.bloc(w, h, D.length()).applyMatrix4(o.matrix), teinte);
   }
   balustrade(a: Point, b: Point, y: number, teinte: Teinte = PIERRE, ph: any = 0) {
     // garde-corps de pierre à balustres

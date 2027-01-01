@@ -57,7 +57,7 @@ Chaque dossier de `src/` correspond à une partie du jeu, et chaque fichier s'ou
 | --- | --- |
 | `jeu/` | le démarrage, la boucle, le joueur, la conduite, la circulation, les dialogues, les commandes |
 | `ville/` | la construction de Rennes : bâtiments, sols, arbres, obstacles, chargement par quartiers |
-| `lieux/` | les endroits dessinés à la main : Mairie, Opéra, Parlement, halles, République, Chézy, gare ; et dans `rues/` les rues refaites d'après photos (une fiche par rue) |
+| `lieux/` | les endroits dessinés à la main : Mairie, Opéra, Parlement, halles, République, Chézy, gare ; dans `janvier/` le TNB, l'Ubu, France 3, le lycée Zola, Le Liberté, le Pathé, la tour de la Sécurité sociale, les impôts, la cité Ricœur, les Champs Libres (où l'on entre : `hall.ts`) et l'esplanade Charles-de-Gaulle ; et dans `rues/` les rues refaites d'après photos (une fiche par rue) |
 | `personnages/` | le squelette, le corps, l'animation, les émotions, la garde-robe |
 | `transports/` | les horaires, les bus et les vélos ; le métro dans `transports/metro/` |
 | `image/` | les textures, les effets de film, la qualité d'image |
@@ -84,6 +84,7 @@ Lancer `npm run build` puis `npm start`, ouvrir la page, modifier, reconstruire,
 - **Changer une réplique** : dans `jeu/histoire.ts`. Le troisième élément est l'émotion de la personne qui parle.
 - **Ajouter une petite scène de rue** : `jeu/gratteurs.ts` est un exemple court et complet (deux clients du Piccante qui grattent des tickets) : le décor, les poses, la suite d'actions et la touche E.
 - **Inventer une émotion** : ajouter une ligne au tableau `EMO` de `personnages/expressions.ts`, puis l'utiliser dans une réplique.
+- **Changer les trottoirs** : hauteur de la bordure et largeur des dalles sont au début de `ville/trottoirs.ts` ; leurs couleurs sont dans `couches` (`ville/sols.ts`).
 - **Repeindre la ville** : modifier les couleurs de `PALETTES` dans `ville/outils.ts`.
 - **Changer une station** : modifier sa ligne dans `STATIONS`, dans `transports/metro/catalogue.ts`.
 - **Voir le coût d'un effet** : comparer `?image=0` et `?image=2` à la fin de l'adresse.

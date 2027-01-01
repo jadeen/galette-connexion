@@ -172,7 +172,8 @@ export const obstacles = {
 
   /** Nom de la rue la plus proche, ou null. */
   street(this: Ville, x: number, z: number): string | null {
-    if (hallAt(this as any as City, x, z)) return 'Halles Martenot';
+    const salle = hallAt(this as any as City, x, z);
+    if (salle) return salle.nom || 'Halles Martenot';
     let meilleure = 40,
       nom = null;
     this.near(this.rgrid, x, z, 30, (s) => {

@@ -727,6 +727,44 @@ function matieresDesMonuments(M: Record<string, any>) {
         );
       }
   });
+  M.brique = surfaceUnie(512, 94, (S) => {
+    S.rect(0, 0, 512, 512, '#e2a184');
+    for (let r = 0; r < 16; r++)
+      for (let i = -1; i < 8; i++)
+        S.bloc(i * 64 + (r % 2) * 32 + 2, r * 32 + 2, 60, 28, '#dc8f70', '#b06a50', 4, 3);
+  });
+  {
+    // grande baie moderne : quatre carreaux sombres et bleutés, éclairés la nuit
+    const S = new Planche(256, 256, 95),
+      g = S.g,
+      v = g.createLinearGradient(0, 0, 256, 256);
+    v.addColorStop(0, '#6f9fc0');
+    v.addColorStop(0.5, '#35557c');
+    v.addColorStop(1, '#2a3f63');
+    g.fillStyle = v;
+    g.fillRect(0, 0, 256, 256);
+    g.fillStyle = 'rgba(210,238,250,.22)';
+    for (const x of [20, 150]) {
+      g.beginPath();
+      g.moveTo(x + 60, 0);
+      g.lineTo(x + 92, 0);
+      g.lineTo(x + 32, 256);
+      g.lineTo(x, 256);
+      g.fill();
+    }
+    ['#b87a3a', '#7d4c2a', '#5c3a2c', '#94602f'].forEach((t, i) => {
+      S.q.fillStyle = t;
+      S.q.fillRect((i % 2) * 128, (i >> 1) * 128, 128, 128);
+    });
+    g.fillStyle = '#23283a';
+    S.q.fillStyle = '#000';
+    for (const k of [g, S.q])
+      for (const t of [0, 126, 252]) {
+        k.fillRect(t, 0, 4, 256);
+        k.fillRect(0, t, 256, 4);
+      }
+    M.baie = S.mat();
+  }
   for (const l of [0, 1]) {
     const S = new Planche(256, 512, 75 + l);
     S.glass(0, 0, 256, 512, 2, 4, '#fff6e2', !l);
