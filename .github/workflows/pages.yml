@@ -29,7 +29,7 @@ jobs:
         run: node tools/star.mjs
         continue-on-error: true # en cas de panne, on garde la copie du dépôt
       - run: npm run build
-      - run: mkdir -p site/data && cp galette-connexion.html site/index.html && cp -r data/secteurs data/star site/data/
+      - run: mkdir -p site/data && cp galette-connexion.html site/index.html && cp -r data/secteurs data/star data/voix site/data/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

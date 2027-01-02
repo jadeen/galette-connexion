@@ -1,15 +1,12 @@
 /**
- * Sons et musiques, entièrement fabriqués par le navigateur : le jeu ne contient aucun enregistrement.
+ * Sons, musiques et voix. Bruitages et musiques sont entièrement fabriqués par le navigateur ;
+ * seules les voix des personnages sont des fichiers, dans data/voix/.
  *
  * Deux briques suffisent : une note (tone), produite par un oscillateur, et un souffle (hiss), découpé
  * dans du bruit au hasard. Pas, chocs, klaxon et radio sont des assemblages de ces deux briques.
  */
-/**
- * Sons et musiques, entièrement fabriqués par le navigateur : le jeu ne contient aucun enregistrement.
- *
- * Deux briques suffisent : une note (tone), produite par un oscillateur, et un souffle (hiss), découpé
- * dans du bruit au hasard. Pas, chocs, klaxon et radio sont des assemblages de ces deux briques.
- */
+import VOIX from '../../data/voix/voix.json';
+
 /**
  * Moteur audio du navigateur. Il ne démarre qu'après un clic du joueur, c'est une règle des navigateurs.
  */
@@ -245,12 +242,85 @@ export const radio = {
   },
 };
 
+/** Une voix enregistrée : f (fichier), v (version), g (volume). Rangées par texte, par tools/voix.mjs. */
+type Voix = { f: string; v: string; g: number };
+const voixDe = (texte: string): Voix | undefined => (VOIX as Record<string, Voix>)[texte];
+
+/** Voix déjà demandées, prêtes à jouer. */
+const chargees = new Map<string, Promise<AudioBuffer>>();
+let /** Change à chaque réplique : une voix arrivée trop tard ne parle pas par-dessus la suivante. */
+  tour = 0,
+  /** La voix enregistrée en train de parler, et de quoi mesurer sa force. */
+  source: AudioBufferSourceNode = null,
+  mesure: AnalyserNode,
+  onde: Float32Array<ArrayBuffer>,
+  /** La réplique en cours a-t-elle une voix enregistrée ? */
+  enregistree = false;
+
+/** Télécharge une voix, une seule fois. */
+function charge(voix: Voix) {
+  let son = chargees.get(voix.f);
+  if (!son) {
+    son = fetch(`data/voix/${voix.f}.m4a?v=${voix.v}`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('voix absente'))))
+      .then((octets) => contexte.decodeAudioData(octets));
+    son.catch(() => chargees.delete(voix.f));
+    chargees.set(voix.f, son);
+  }
+  return son;
+}
+
+/** Prépare les voix d'un dialogue, pour qu'elles partent sans attendre. */
+export function prepareVoix(textes: string[]) {
+  if (!contexte || !snd.voice || !snd.on) return;
+  for (const voix of textes.map(voixDe)) if (voix) charge(voix).catch(() => {});
+}
+
 /**
- * Fait lire un texte par la voix de synthèse du navigateur. hauteur : hauteur de la voix du personnage.
+ * Fait dire un texte : par sa voix enregistrée si elle existe, sinon par la synthèse du navigateur.
+ * hauteur : hauteur de la voix de synthèse.
  */
 export function say(texte: string, hauteur: number = 1) {
-  if (!snd.voice || !snd.on || !window.speechSynthesis) return;
-  speechSynthesis.cancel();
+  hush();
+  if (!snd.voice || !snd.on) return;
+  const voix = contexte && voixDe(texte);
+  if (!voix) return synthese(texte, hauteur);
+  const moi = tour,
+    trop = new Promise<never>((_, non) => setTimeout(non, 2500));
+  enregistree = true;
+  Promise.race([charge(voix), trop]).then(
+    (son) => moi == tour && joue(son, voix.g),
+    () => {
+      if (moi != tour) return;
+      enregistree = false;
+      synthese(texte, hauteur);
+    },
+  );
+}
+
+/** Joue une voix enregistrée, en mesurant sa force au passage. */
+function joue(son: AudioBuffer, force: number) {
+  if (!mesure) {
+    mesure = contexte.createAnalyser();
+    mesure.fftSize = 1024;
+    onde = new Float32Array(mesure.fftSize);
+    mesure.connect(sortie);
+  }
+  const volume = contexte.createGain(),
+    s = (source = contexte.createBufferSource());
+  volume.gain.value = force;
+  s.buffer = son;
+  s.connect(volume).connect(mesure);
+  s.onended = () => {
+    volume.disconnect();
+    if (source == s) source = null;
+  };
+  s.start();
+}
+
+/** Fait lire un texte par la voix de synthèse du navigateur. */
+function synthese(texte: string, hauteur: number) {
+  if (!window.speechSynthesis) return;
   const u = new SpeechSynthesisUtterance(texte.replace(/[«»]/g, ''));
   u.lang = 'fr-FR';
   const v = speechSynthesis.getVoices().filter((q) => q.lang.startsWith('fr'));
@@ -260,8 +330,27 @@ export function say(texte: string, hauteur: number = 1) {
   speechSynthesis.speak(u);
 }
 
+/**
+ * Force de la voix enregistrée, pour ouvrir la bouche : de 0,03 à 1 quand elle parle, 0 quand elle a fini.
+ * null si la réplique n'a pas de voix enregistrée : le personnage fait alors semblant.
+ */
+export function forceVoix(): number | null {
+  if (!enregistree) return null;
+  if (!source) return 0;
+  mesure.getFloatTimeDomainData(onde);
+  let somme = 0;
+  for (const x of onde) somme += x * x;
+  return Math.max(0.03, Math.min(1, Math.sqrt(somme / onde.length) / 0.32));
+}
+
 /** Fait taire la voix. */
-export const hush = () => window.speechSynthesis?.cancel();
+export function hush() {
+  tour++;
+  enregistree = false;
+  source?.stop();
+  source = null;
+  window.speechSynthesis?.cancel();
+}
 
 // métro : carillon des portes, souffle des portes palières, roulement
 Object.assign(sfx, {

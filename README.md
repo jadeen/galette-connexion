@@ -56,6 +56,7 @@ npm start
 - `tools/star.mjs` : horaires officiels du réseau STAR vers `data/star/`
 - `tools/commerces.mjs` : nom, métier et mur de chaque commerce (OpenStreetMap), ajoutés à `data/secteurs/`
 - `tools/metro.mjs` : tracé du métro et bouches (OpenStreetMap) vers `data/metro.json`
+- `voix/generer.mjs` : fabrique les voix des personnages avec Gemini ; `tools/voix.mjs` les allège pour le jeu, vers `data/voix/`
 - `tools/memoire.mjs` : mémoire occupée par la ville
 
 ## Crédits
@@ -65,5 +66,7 @@ Plan de la ville et noms des commerces : © les contributeurs d'[OpenStreetMap](
 Transports : données du réseau [STAR](https://www.star.fr/), Keolis Rennes et Rennes Métropole, via [transport.data.gouv.fr](https://transport.data.gouv.fr/) et [data.explore.star.fr](https://data.explore.star.fr/), licence ODbL ; `data/star/` et `data/metro.json` en sont dérivés et restent sous cette licence. Le jeu n'a aucun lien avec le STAR. L'architecture des stations est interprétée d'après leurs pages [Wikipédia](https://fr.wikipedia.org/wiki/Stations_du_m%C3%A9tro_de_Rennes).
 
 Affichage 3D : [Three.js](https://threejs.org/) (MIT). L'histoire et les personnages sont inventés, comme les façades et le dessin des vitrines, sauf aux endroits ci-dessous.
+
+Voix : une partie des répliques est générée par intelligence artificielle, avec Gemini (Google), à partir des textes du jeu. Les autres sont lues par la synthèse vocale du navigateur. Ce choix n'est pas figé : le projet est ouvert à de vraies voix. Pour prêter la vôtre, [ouvrez un ticket](https://github.com/jadeen/galette-connexion/issues) ; les textes à lire sont dans `voix/repliques-a-enregistrer.md`.
 
 Boulevard de Chézy, est de la rue Vasselot, rue Saint-Hélier, rue du Pré Botté et boulevard de la Liberté : couleurs et formes redessinées d'après les photos de rue des contributeurs de [Panoramax](https://panoramax.fr) (licence CC-BY-SA 4.0 pour ces quatre dernières rues). Aucune photo n'est dans le jeu. Certains commerces ont changé depuis les photos : le nom est l'actuel, le décor peut être celui d'avant.

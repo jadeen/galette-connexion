@@ -10,3 +10,6 @@ galette-connexion.html
 galette-dessin.html
 galette-film.html
 data/brut/
+.env
+.env.*
+voix/sons/

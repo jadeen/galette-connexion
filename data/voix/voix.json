@@ -1,0 +1,62 @@
+{
+ "Samedi matin, place de la Mairie. Il fait beau. À Rennes. C’est louche.": {
+  "f": "a0-01-nolwenn",
+  "v": "f3195acb",
+  "g": 1.18
+ },
+ "Message de Mado : « Viens aux Lices. Vite. C’est une question de vie, de mort et de saucisse. »": {
+  "f": "a0-02-nolwenn",
+  "v": "928573c9",
+  "g": 1.13
+ },
+ "Nolwenn ! Une catastrophe. Quarante galettes prêtes, et plus une saucisse.": {
+  "f": "a1-01-mado",
+  "v": "47f48cbc",
+  "g": 1.62
+ },
+ "Une galette sans saucisse… c’est juste une crêpe triste.": {
+  "f": "a1-02-nolwenn",
+  "v": "a30ca7dd",
+  "g": 1.8
+ },
+ "Des gens sont repartis avec du jambon. Du JAMBON, Nolwenn.": {
+  "f": "a1-03-mado",
+  "v": "be8d688e",
+  "g": 1.8
+ },
+ "Prends ma camionnette et file voir Gwenolé, à la Criée. Et roule doucement au retour : une saucisse, ça se respecte.": {
+  "f": "a1-04-mado",
+  "v": "c6c22be2",
+  "g": 1.68
+ },
+ "Ah, l’ambulance ! J’ai chargé trois caisses, encore fumantes.": {
+  "f": "a2-01-gwenole",
+  "v": "9f3a0a55",
+  "g": 1.8
+ },
+ "Tu as mis de la moutarde avec ?": {
+  "f": "a2-02-nolwenn",
+  "v": "de9d61ad",
+  "g": 1.14
+ },
+ "On va faire comme si je n’avais rien entendu.": {
+  "f": "a2-03-gwenole",
+  "v": "84891cda",
+  "g": 1.8
+ },
+ "Tu as trois minutes avant qu’elles refroidissent. Et pas de choc, sinon c’est du hachis.": {
+  "f": "a2-04-gwenole",
+  "v": "eec17b82",
+  "g": 1.77
+ },
+ "Elles sont là ! Et presque entières. Tu es une championne.": {
+  "f": "a3-01-mado",
+  "v": "488c077c",
+  "g": 1.56
+ },
+ "Mado… c’est qui, le gars avec ta caisse de galettes ?": {
+  "f": "a3-02-nolwenn",
+  "v": "4e9bd8f8",
+  "g": 1.56
+ }
+}

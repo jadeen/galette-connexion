@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Essai des voix : ElevenLabs et Gemini</title>
+<style>
+  :root { --fond: #f7f4ee; --carte: #fff; --encre: #24303f; --doux: #5d6875; --trait: #ddd6c9; --accent: #1f5f8b; --champ: #f2efe8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fond: #171b21; --carte: #20262e; --encre: #ecebe7; --doux: #a9b1bb; --trait: #37404b; --accent: #86c1e8; --champ: #191e25; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fond); color: var(--encre); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 28px 18px 60px; }
+  h1 { font-size: 27px; line-height: 1.2; margin: 0 0 6px; }
+  h2 { font-size: 20px; margin: 0; }
+  h3 { font-size: 15px; margin: 0 0 8px; }
+  p { margin: 0 0 10px; }
+  .doux { color: var(--doux); font-size: 14.5px; }
+  .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .deux > * { min-width: 0; }
+  @media (max-width: 720px) { .deux { grid-template-columns: 1fr; } }
+  section { background: var(--carte); border: 1px solid var(--trait); border-radius: 10px; padding: 18px; margin-top: 18px; }
+  ol { margin: 0; padding-left: 20px; }
+  li { margin-bottom: 5px; }
+  a { color: var(--accent); }
+  label, .nom { display: block; font-size: 13.5px; color: var(--doux); margin: 10px 0 3px; }
+  .copie { display: flex; gap: 8px; align-items: flex-start; }
+  .copie code { flex: 1; min-width: 0; background: var(--champ); border-radius: 6px; padding: 8px 10px; font: 14px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  button { font: 600 14px system-ui, sans-serif; color: var(--accent); background: none; border: 1px solid var(--accent); border-radius: 6px; padding: 7px 11px; min-width: 82px; cursor: pointer; }
+  button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  input[type='file'] { max-width: 100%; font-size: 14px; color: var(--doux); }
+  audio { width: 100%; margin-top: 8px; }
+  fieldset { border: 0; border-top: 1px solid var(--trait); margin: 16px 0 0; padding: 12px 0 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  legend { float: left; font-weight: 600; margin-right: 14px; }
+  fieldset label { display: inline-flex; gap: 6px; align-items: center; margin: 0; font-size: 15px; color: var(--encre); }
+  #bilan { font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Essai des voix : ElevenLabs et Gemini</h1>
+  <p class="doux">Cinq répliques, une par personnage. Génère-les dans les deux services, dépose les fichiers ici, puis choisis à l’oreille. Les sons restent sur ton ordinateur.</p>
+
+  <section class="deux">
+    <div>
+      <h3>Dans ElevenLabs</h3>
+      <ol>
+        <li>Ouvre <a href="https://elevenlabs.io/app/speech-synthesis/text-to-speech" target="_blank" rel="noopener">Text to Speech</a> et connecte-toi.</li>
+        <li>Choisis le modèle Eleven v4, ou v3 s’il n’est pas proposé.</li>
+        <li>Dans la bibliothèque de voix, filtre sur le français et cherche la voix décrite.</li>
+        <li>Colle le texte avec ses balises entre crochets, puis génère et télécharge.</li>
+        <li>Si la voix est trop plate, baisse « Stability ».</li>
+      </ol>
+    </div>
+    <div>
+      <h3>Dans Gemini</h3>
+      <ol>
+        <li>Ouvre <a href="https://aistudio.google.com/generate-speech" target="_blank" rel="noopener">Google AI Studio</a> et connecte-toi.</li>
+        <li>Choisis Gemini 3.8 Flash TTS, avec une seule voix.</li>
+        <li>Sélectionne la voix indiquée.</li>
+        <li>Colle le style dans le champ de style, et le texte dans le champ de texte.</li>
+        <li>Génère et télécharge.</li>
+      </ol>
+    </div>
+  </section>
+
+  <div id="liste"></div>
+
+  <section>
+    <h2>Ton avis</h2>
+    <p id="bilan" aria-live="polite"></p>
+    <button id="copier-bilan">Copier</button>
+    <span class="doux">Colle-le ensuite dans notre conversation.</span>
+  </section>
+</main>
+<script>
+  // Les répliques sont celles du jeu ; seules les balises de jeu sont ajoutées.
+  const REPLIQUES = [
+    {
+      id: 'a0-01-nolwenn', qui: 'Nolwenn', jeu: 'Pince-sans-rire : un temps avant « À Rennes », chute sèche.',
+      eleven: '[curious] Samedi matin, place de la Mairie. Il fait beau. … À Rennes. [whispers] C’est louche.',
+      cherche: 'jeune femme, vive et naturelle',
+      gemini: 'Samedi matin, place de la Mairie. Il fait beau. <short pause> À Rennes. <short pause> C’est louche.',
+      style: 'Jeune femme française, pince-sans-rire. Elle se parle à elle-même, d’abord légère, puis soupçonneuse. Personnage de film d’animation.',
+      voix: 'Leda',
+    },
+    {
+      id: 'a1-03-mado', qui: 'Mado', jeu: 'Scandalisée, « JAMBON » presque crié.',
+      eleven: '[sighs] Des gens sont repartis avec du jambon. [angry] Du JAMBON, Nolwenn.',
+      cherche: 'dame âgée, chaleureuse et autoritaire',
+      gemini: '<sigh> Des gens sont repartis avec du jambon. <short pause> Du JAMBON, Nolwenn.',
+      style: 'Dame française âgée, scandalisée, très théâtrale. Elle appuie le mot JAMBON comme si c’était un crime. Personnage de film d’animation.',
+      voix: 'Gacrux',
+    },
+    {
+      id: 'a2-03-gwenole', qui: 'Gwenolé', jeu: 'Calme et glacial, c’est plus drôle que de crier.',
+      eleven: '[exhales] On va faire comme si je n’avais… rien entendu.',
+      cherche: 'homme costaud, voix grave et bourrue',
+      gemini: '<sigh> On va faire comme si je n’avais <short pause> rien entendu.',
+      style: 'Boucher breton costaud, voix grave et bourrue. Colère froide, lente et contenue. Personnage de film d’animation.',
+      voix: 'Algenib',
+    },
+    {
+      id: 'a3-03-kevin', qui: 'Kévin', jeu: 'Pris la main dans le sac, il invente une excuse.',
+      eleven: '[nervous] Euuuh… [clears throat] je fais une étude de marché !',
+      cherche: 'homme jeune, voix un peu haute',
+      gemini: 'Euuuh… <throat-clearing> je fais une étude de marché !',
+      style: 'Étudiant français maladroit, pris la main dans le sac. Très gêné, il improvise une excuse et finit trop enthousiaste. Personnage de film d’animation.',
+      voix: 'Puck',
+    },
+    {
+      id: 'a5-04-juge', qui: 'Le juge Le Goff', jeu: 'Solennel, puis éclat de rire.',
+      eleven: 'Verdict : coupable d’être délicieuse. [laughs] [happily] L’affaire est mangée !',
+      cherche: 'homme mûr, voix grave et théâtrale',
+      gemini: 'Verdict : <short pause> coupable d’être délicieuse. <laugh> L’affaire est mangée !',
+      style: 'Vieux juge français, voix grave et pompeuse. Il rend son verdict avec solennité, puis craque et éclate de rire. Personnage de film d’animation.',
+      voix: 'Charon',
+    },
+  ];
+  const el = (nom, options = {}, ...enfants) => {
+    const e = Object.assign(document.createElement(nom), options);
+    e.append(...enfants);
+    return e;
+  };
+  const memoire = (cle, valeur) => {
+    try {
+      if (valeur === undefined) return localStorage.getItem('essai-' + cle);
+      localStorage.setItem('essai-' + cle, valeur);
+    } catch {}
+    return null;
+  };
+  async function copie(texte, bouton) {
+    try {
+      await navigator.clipboard.writeText(texte);
+    } catch {
+      const zone = el('textarea', { value: texte });
+      document.body.append(zone);
+      zone.select();
+      document.execCommand('copy');
+      zone.remove();
+    }
+    bouton.textContent = 'Copié';
+    setTimeout(() => (bouton.textContent = 'Copier'), 1400);
+  }
+  const aCopier = (titre, texte) => {
+    const b = el('button', { textContent: 'Copier', ariaLabel: 'Copier : ' + titre });
+    b.onclick = () => copie(texte, b);
+    return el('div', {}, el('span', { className: 'nom', textContent: titre }), el('div', { className: 'copie' }, el('code', { textContent: texte }), b));
+  };
+  const ecoute = (service, id) => {
+    const son = el('audio', { controls: true, hidden: true }),
+      champ = el('input', { type: 'file', accept: 'audio/*' });
+    champ.onchange = () => {
+      if (!champ.files[0]) return;
+      if (son.src) URL.revokeObjectURL(son.src);
+      son.src = URL.createObjectURL(champ.files[0]);
+      son.hidden = false;
+    };
+    return el('div', {}, el('label', { textContent: `Ton fichier ${service}` }, champ), son);
+  };
+  for (const r of REPLIQUES) {
+    const choix = el('fieldset', {}, el('legend', { textContent: 'Je préfère' }));
+    for (const c of ['ElevenLabs', 'Gemini', 'Aucune des deux']) {
+      const radio = el('input', { type: 'radio', name: r.id, value: c, checked: memoire(r.id) == c });
+      radio.onchange = () => (memoire(r.id, c), bilan());
+      choix.append(el('label', {}, radio, c));
+    }
+    document.getElementById('liste').append(
+      el('section', {},
+        el('h2', { textContent: r.qui }),
+        el('p', { className: 'doux', textContent: r.jeu }),
+        el('div', { className: 'deux' },
+          el('div', {}, el('h3', { textContent: 'ElevenLabs' }), el('p', { className: 'doux', textContent: 'Voix à chercher : ' + r.cherche }), aCopier('Texte', r.eleven), ecoute('ElevenLabs', r.id)),
+          el('div', {}, el('h3', { textContent: 'Gemini' }), el('p', { className: 'doux', textContent: 'Voix à choisir : ' + r.voix }), aCopier('Style', r.style), aCopier('Texte', r.gemini), ecoute('Gemini', r.id)),
+        ),
+        choix,
+      ),
+    );
+  }
+  const texteBilan = () =>
+    REPLIQUES.map((r) => `${r.qui} : ${document.querySelector(`input[name="${r.id}"]:checked`)?.value || 'pas encore choisi'}`).join(' · ');
+  function bilan() {
+    document.getElementById('bilan').textContent = texteBilan();
+  }
+  bilan();
+  document.getElementById('copier-bilan').onclick = (e) => copie(texteBilan(), e.currentTarget);
+</script>
+</body>
+</html>

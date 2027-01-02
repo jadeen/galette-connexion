@@ -17,6 +17,7 @@ import { MARCHE_NORMALE, DEMARCHES, EMO, GESTE, CORPS, PARLE } from './expressio
 import { hauteurBassin, poseJambes, reglePas, Ressorts } from './marche.js';
 import type { Pas } from './marche.js';
 import { niveau } from '../image/qualite.js';
+import { forceVoix } from '../commun/audio.js';
 import type { Look } from '../commun/types.js';
 
 const peau = matierePersonnage();
@@ -636,12 +637,14 @@ function poseVisage({ personne, dt, b, emotion, teteCote, m, t }: PartagePose) {
       lissage;
     q.rotation.z += (-S * (emotion.si || 0) - q.rotation.z) * lissage;
   }
-  // des syllabes inégales, et un souffle entre deux morceaux de phrase
+  // la bouche suit la voix enregistrée ; sans elle : des syllabes inégales, et un souffle entre deux morceaux de phrase
   const phrase = borne(Math.sin(t * 1.9) * 3 + 2.3, 0.06, 1),
+    voix = m == 'talk' ? forceVoix() : null,
     parole =
       m == 'talk'
-        ? borne(0.45 + 0.34 * Math.sin(t * 17) + 0.32 * Math.sin(t * 10.7 + 1), 0.03, 1) * phrase +
-          accent(t + personne.cl0) * 0.2
+        ? (voix ??
+          borne(0.45 + 0.34 * Math.sin(t * 17) + 0.32 * Math.sin(t * 10.7 + 1), 0.03, 1) * phrase +
+            accent(t + personne.cl0) * 0.2)
         : 0;
   let forme = m == 'cheer' ? 'sourire' : m == 'fall' ? 'rond' : emotion.b,
     ouverture = m == 'cheer' ? 1.4 : m == 'fall' ? 1.4 : emotion.o,

@@ -5,7 +5,7 @@
  */
 import { partie, monde, npcs, vue } from './etat.js';
 import { $, dist, toast, moi, tourMin } from './outils.js';
-import { hush, sfx, say } from '../commun/audio.js';
+import { hush, prepareVoix, sfx, say } from '../commun/audio.js';
 import { STORY } from './histoire.js';
 import { doigt as DOIGT } from './tactile.js';
 import { leave, enter } from './conduite.js';
@@ -16,6 +16,7 @@ export function talk(repliques: any[], apres?: () => void) {
   partie.talk = { l: repliques, i: -1, end: apres, ped: monde.causeur };
   monde.causeur = null;
   document.exitPointerLock?.();
+  prepareVoix(repliques.map((r) => r[1]));
   nextLine();
 }
 
