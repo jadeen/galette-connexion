@@ -34,7 +34,7 @@ export function qualite() {
       let u = grains.get(m);
       if (!u) grains.set(m, (u = { nm: m.normalMap, rm: m.roughnessMap }));
       const n = (reglage.grain && u.nm) || null,
-        r = (reglage.grain && u.rm) || null;
+        r = ((reglage.grain || m.userData.garde) && u.rm) || null;
       if (m.normalMap != n || m.roughnessMap != r) {
         m.normalMap = n;
         m.roughnessMap = r;

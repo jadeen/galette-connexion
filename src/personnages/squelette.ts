@@ -11,6 +11,11 @@ export const rvb = (couleur: Couleur): number[] => {
   /** Mélange deux couleurs : t = 0 donne a, t = 1 donne b. */
   melange = (a: Couleur, b: Couleur, t: number): Couleur =>
     '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
+/** La même couleur, plus claire (k > 1) ou plus foncée : en proportion, pour ne pas la griser. */
+export const nuance = (couleur: Couleur, k: number): string => {
+  const c = new THREE.Color(couleur).multiplyScalar(k);
+  return '#' + c.setRGB(Math.min(1, c.r), Math.min(1, c.g), Math.min(1, c.b)).getHexString();
+};
 export const borne = (valeur: number, mini: number, maxi: number): number =>
     Math.max(mini, Math.min(maxi, valeur)),
   /** Ramène un angle entre −π et π, pour tourner du côté le plus court. */

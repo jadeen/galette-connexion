@@ -479,6 +479,7 @@ function devanturesPeintes(graine: number) {
       for (const { g } of pieces) if (g?.[2] > 100) garnit(planche, style.etal, x + g[0], y + g[1], g[2]);
   });
   const m = planche.mat();
+  m.userData.garde = true; // la couche brillance sert ici au calcul : ne jamais la retirer, même en image légère
   // la couleur du commerce ne teint que ce que la couche brillance marque en rouge
   m.onBeforeCompile = (s) => {
     s.fragmentShader = s.fragmentShader.replace(

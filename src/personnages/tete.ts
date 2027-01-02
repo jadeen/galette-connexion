@@ -1,10 +1,51 @@
 /**
- * Le modelage de la tête : visage, bouches, coiffures, chapeaux et lunettes.
+ * Le modelage de la tête : visage, bouches, chapeaux et lunettes. Les coiffures sont dans cheveux.ts.
  */
 import * as THREE from 'three';
-import { PI, NUMERO, melange } from './squelette.js';
+import { PI, NUMERO, melange, nuance } from './squelette.js';
+import { MATIERE } from './matiere.js';
 import { boiteArrondie } from '../commun/geo.js';
 import type { PartageBody } from './corps.js';
+
+/** Le crâne et les joues pleines, fondus en une seule surface : aucune ligne ne traverse le visage. */
+function crane(Y: number, tours: number, etages: number): THREE.BufferGeometry {
+  const O = [0, Y - 0.012, 0.004],
+    // distance du point O à la surface d'une boule aplatie, dans la direction d
+    perce = (d: number[], c: number[], r: number[]): number => {
+      const o = [0, 1, 2].map((k) => (O[k] - c[k]) / r[k]),
+        v = [0, 1, 2].map((k) => d[k] / r[k]),
+        a = v[0] ** 2 + v[1] ** 2 + v[2] ** 2,
+        b = o[0] * v[0] + o[1] * v[1] + o[2] * v[2],
+        q = o[0] ** 2 + o[1] ** 2 + o[2] ** 2 - 1;
+      return (-b + Math.sqrt(b * b - a * q)) / a;
+    },
+    surface = (tour: number, pente: number): THREE.Vector3 => {
+      const s = Math.sin(pente),
+        d = [s * Math.sin(tour), Math.cos(pente), s * Math.cos(tour)],
+        haut = perce(d, [0, Y + 0.006, 0], [0.108, 0.104, 0.102]),
+        bas = perce(d, [0, Y - 0.042, 0.012], [0.095, 0.064, 0.082]),
+        fondu = 0.012,
+        h = Math.max(fondu - Math.abs(haut - bas), 0) / fondu,
+        t = Math.max(haut, bas) + h * h * fondu * 0.25;
+      return new THREE.Vector3(O[0] + d[0] * t, O[1] + d[1] * t, O[2] + d[2] * t);
+    };
+  const g = new THREE.SphereGeometry(1, tours, etages),
+    p = g.attributes.position,
+    n = g.attributes.normal;
+  for (let i = 0; i < p.count; i++) {
+    const tour = Math.atan2(p.getX(i), p.getZ(i)),
+      pente = Math.min(PI - 0.02, Math.max(0.02, Math.acos(Math.max(-1, Math.min(1, p.getY(i)))))),
+      P = surface(tour, pente),
+      e = 0.01,
+      N = surface(tour, pente + e)
+        .sub(P)
+        .cross(surface(tour + e, pente).sub(P))
+        .normalize();
+    p.setXYZ(i, P.x, P.y, P.z);
+    n.setXYZ(i, N.x, N.y, N.z);
+  }
+  return g;
+}
 
 /** Le cou, le crâne, les joues, le nez, puis les oreilles et les yeux. */
 export function modeleTete({
@@ -16,12 +57,12 @@ export function modeleTete({
   boule,
   Y,
   look,
-  rouge,
   arc,
   fem,
   cil,
   gelule,
   sb,
+  detail,
 }: PartageBody) {
   loft(
     [
@@ -31,13 +72,12 @@ export function modeleTete({
     ],
     14,
   );
-  add(boule(0.104, 0, Y + 0.006, 0, 1.04, 1, 0.98, 30), sk, TETE);
-  add(boule(0.082, 0, Y - 0.042, 0.012, 1.16, 0.78, 1, 26), sk, TETE);
+  add(crane(Y, detail(34), detail(26)), sk, TETE);
   const nz = look.nez || 1;
   add(boule(0.0145 * nz, 0, Y - 0.014, 0.1075, 1.15, 0.95, 0.9 * nz, 14), melange(sk, '#ff6a5a', 0.22), TETE);
   for (const s of [1, -1]) {
-    add(boule(0.025, s * 0.108, Y - 0.006, -0.004, 0.5, 1.1, 0.85, 12), melange(sk, '#ff6a5a', 0.15), TETE);
-    add(boule(0.021, s * 0.066, Y - 0.036, 0.0662, 1.05, 0.74, 0.3, 16), rouge, TETE);
+    add(boule(0.025, s * 0.108, Y - 0.006, -0.004, 0.5, 1.1, 0.85, 14), melange(sk, '#ff6a5a', 0.15), TETE);
+    add(boule(0.0155, s * 0.1145, Y - 0.005, 0.0035, 0.5, 1.1, 0.8, 12), melange(sk, '#a03a3a', 0.35), TETE); // creux de l'oreille
     if (look.boucles) add(boule(0.0085, s * 0.114, Y - 0.04, 0.002, 1, 1.3, 1, 8), look.boucles, TETE);
     if (look.rousseurs)
       for (const [x, y] of [
@@ -61,7 +101,7 @@ export function modeleTete({
           TETE,
         );
     const e = s * 0.04;
-    add(boule(0.031, e, Y + 0.014, 0.087, 0.92, 1.14, 0.5, 20), '#ffffff', NUMERO.yeux);
+    add(boule(0.031, e, Y + 0.014, 0.087, 0.92, 1.14, 0.5, 20), ['#cfc6d6', '#ffffff'], NUMERO.yeux); // l'ombre de la paupière tombe sur l'œil
     add(
       arc(0.0305, fem ? 0.0042 : 0.0028, 0.25, PI - 0.25, e, Y + 0.015, 0.0935, 0.94, 1.14),
       cil,
@@ -77,7 +117,10 @@ export function modeleTete({
       );
     const x = s * 0.0375,
       r = NUMERO.regard;
-    add(boule(0.0205, x, Y + 0.013, 0.0963, 1, 1.12, 0.4, 18), look.eyes || '#6a4326', r);
+    const iris = look.eyes || '#6a4326';
+    // iris cerné de sombre, plus clair vers le bas, comme traversé par la lumière
+    add(boule(0.0218, x, Y + 0.013, 0.0952, 1, 1.12, 0.4, 20), melange(iris, '#140c12', 0.72), r);
+    add(boule(0.0198, x, Y + 0.013, 0.0966, 1, 1.12, 0.4, 20), [nuance(iris, 0.6), nuance(iris, 2.3)], r);
     add(boule(0.0125, x, Y + 0.013, 0.0999, 1, 1.12, 0.5, 14), '#140c12', r);
     add(boule(0.0056, x + 0.007, Y + 0.023, 0.1053, 1, 1, 0.5, 8), '#ffffff', r);
     add(boule(0.0028, x - 0.006, Y + 0.005, 0.1056, 1, 1, 0.5, 6), '#ffffff', r);
@@ -86,14 +129,15 @@ export function modeleTete({
       melange(sk, '#c86a5a', 0.1),
       NUMERO.paupiere,
     );
-    add(boule(0.0325, e, Y + 0.013, 0.0868, 0.98, 1.17, 0.7, 18), sk, NUMERO.joue); // paupière du haut, joue qui remonte
+    add(boule(0.0325, e, Y + 0.011, 0.0868, 0.95, 1.14, 0.58, 20), sk, NUMERO.joue); // paupière du haut, joue qui remonte
     add(
       gelule(fem ? 0.0048 : look.vieux ? 0.0082 : 0.0068, 0.028)
         .rotateZ(PI / 2 - s * 0.16)
         .rotateY(s * 0.5)
-        .translate(s * 0.043, Y + 0.062, 0.0965),
+        .translate(s * 0.043, Y + 0.062, 0.1025),
       sb,
       NUMERO[s > 0 ? 'sourcilL' : 'sourcilR'],
+      MATIERE.frise,
     );
     if (look.vieux)
       add(
@@ -130,123 +174,6 @@ export function modeleBouche({ sk, add, demi, Y, arc, fem, tore, boule }: Partag
   );
   add(boule(0.0125, 0.09, Y + 0.025, 0.072, 1, 1.2, 0.8, 12), '#8fdcff', NUMERO.goutte);
   add(new THREE.ConeGeometry(0.0095, 0.022, 12).translate(0.09, Y + 0.046, 0.072), '#8fdcff', NUMERO.goutte);
-}
-
-/** La coiffure. */
-export function modeleCheveux({ st, look, calotte, hair, Y, add, boule, TETE, tore }: PartageBody) {
-  if (st != 'bald' && !look.foulard) {
-    if (st == 'frise') {
-      calotte(0.114, hair, 1.72, 0.55, Y + 0.02);
-      for (let i = 0; i < 34; i++) {
-        const u = 1 - (i / 33) * 1.25,
-          a = i * 2.4,
-          q = Math.sqrt(Math.max(0, 1 - u * u)),
-          z = Math.sin(a) * q;
-        if ((z > 0.55 && u < 0.62) || (look.hat && u > 0.45)) continue;
-        add(
-          boule(
-            0.038 + (i % 3) * 0.004,
-            Math.cos(a) * q * 0.115,
-            Y + 0.035 + u * 0.105,
-            z * 0.108 - 0.016,
-            1,
-            1,
-            1,
-            10,
-          ),
-          hair,
-          TETE,
-        );
-      }
-    } else {
-      calotte(0.114, hair, 1.72, look.hat ? 0.84 : 0.66, Y + 0.018);
-      if (!look.hat && st != 'meche')
-        for (const a of [-1, -0.5, 0, 0.5, 1])
-          add(
-            boule(0.033, a * 0.078, Y + 0.094 - a * a * 0.03, 0.066 - a * a * 0.034, 1.05, 0.8, 0.85, 12),
-            hair,
-            TETE,
-          );
-      if (st == 'long') {
-        add(boule(0.1, 0, Y - 0.05, -0.052, 1.14, 1.45, 0.62, 20), hair, TETE);
-        for (const s of [1, -1]) add(boule(0.036, s * 0.102, Y - 0.045, -0.016, 0.72, 2.3, 1), hair, TETE);
-      }
-      if (st == 'carre') {
-        add(boule(0.108, 0, Y - 0.012, -0.034, 1.12, 0.88, 0.8, 20), hair, TETE);
-        for (const s of [1, -1]) add(boule(0.04, s * 0.1, Y - 0.03, 0.008, 0.75, 1.55, 1.1), hair, TETE);
-      }
-      if (st == 'bun') {
-        add(boule(0.056, 0, Y + 0.135, -0.045, 1, 0.95, 1, 16), hair, TETE);
-        add(
-          tore(0.034, 0.01)
-            .rotateX(1.35)
-            .translate(0, Y + 0.098, -0.035),
-          look.ruban || '#ff8a8a',
-          TETE,
-        );
-      }
-      if (st == 'tail') {
-        add(boule(0.044, 0, Y + 0.04, -0.13), hair, TETE);
-        add(tore(0.026, 0.009, 8, 14).translate(0, Y + 0.035, -0.112), look.ruban || '#ff8a8a', TETE);
-        add(boule(0.052, 0, Y - 0.06, -0.15, 0.85, 1.8, 0.85, 16), hair, TETE);
-      }
-      if (st == 'couettes')
-        for (const s of [1, -1]) {
-          add(
-            tore(0.02, 0.0085, 8, 14)
-              .rotateY(PI / 2)
-              .translate(s * 0.112, Y + 0.036, -0.02),
-            look.ruban || '#ffd36a',
-            TETE,
-          );
-          add(boule(0.043, s * 0.15, Y + 0.012, -0.022, 0.9, 1.25, 0.9), hair, TETE);
-          add(boule(0.032, s * 0.158, Y - 0.048, -0.022, 0.85, 1.2, 0.85), hair, TETE);
-        }
-      if (st == 'tresse') {
-        for (let k = 0; k < 5; k++)
-          add(
-            boule(
-              0.036 - k * 0.003,
-              ((k % 2) - 0.5) * 0.012,
-              Y - 0.01 - k * 0.045,
-              -0.108 - k * 0.004,
-              1.05,
-              0.85,
-              0.9,
-              12,
-            ),
-            hair,
-            TETE,
-          );
-        add(
-          tore(0.017, 0.008, 8, 12)
-            .rotateX(PI / 2)
-            .translate(0, Y - 0.215, -0.122),
-          look.ruban || '#7fd0c4',
-          TETE,
-        );
-      }
-      if (st == 'meche' && !look.hat) {
-        for (const [x, y, z, r] of [
-          [-0.05, 0.09, 0.04, 0.04],
-          [-0.01, 0.108, 0.05, 0.046],
-          [0.035, 0.1, 0.046, 0.042],
-          [0.068, 0.075, 0.03, 0.034],
-          [0, 0.1, 0, 0.055],
-          [0, 0.085, -0.05, 0.055],
-        ])
-          add(boule(r, x, Y + y, z, 1.1, 0.85, 1, 12), hair, TETE);
-      }
-      if (st == 'short' && !look.hat)
-        for (const [x, z, r] of [
-          [-0.04, 0, 0.046],
-          [0.035, 0.02, 0.05],
-          [0, -0.05, 0.052],
-          [0.01, 0.045, 0.036],
-        ])
-          add(boule(r, x, Y + 0.1, z, 1, 0.75, 1, 12), hair, TETE);
-    }
-  }
 }
 
 /** Le chapeau, ou le foulard. */

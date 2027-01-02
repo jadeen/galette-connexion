@@ -58,7 +58,7 @@ Chaque dossier de `src/` correspond à une partie du jeu, et chaque fichier s'ou
 | `jeu/` | le démarrage, la boucle, le joueur, la conduite, la circulation, les dialogues, les commandes |
 | `ville/` | la construction de Rennes : bâtiments, sols, arbres, obstacles, chargement par quartiers |
 | `lieux/` | les endroits dessinés à la main : Mairie, Opéra, Parlement, halles, République, Chézy, gare ; dans `janvier/` le TNB, l'Ubu, France 3, le lycée Zola, Le Liberté, le Pathé, la tour de la Sécurité sociale, les impôts, la cité Ricœur, les Champs Libres (où l'on entre : `hall.ts`) et l'esplanade Charles-de-Gaulle ; et dans `rues/` les rues refaites d'après photos (une fiche par rue) |
-| `personnages/` | le squelette, le corps, l'animation, les émotions, la garde-robe |
+| `personnages/` | le squelette, le corps, les cheveux, la marche, l'animation, les émotions, la garde-robe |
 | `transports/` | les horaires, les bus et les vélos ; le métro dans `transports/metro/` |
 | `image/` | les textures, les effets de film, la qualité d'image |
 | `commun/` | le vocabulaire (types), la forme de base et les sons |

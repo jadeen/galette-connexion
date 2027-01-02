@@ -3,6 +3,7 @@
  */
 import * as THREE from 'three';
 import { PI, NUMERO, melange } from './squelette.js';
+import { MATIERE } from './matiere.js';
 import { boiteArrondie } from '../commun/geo.js';
 import type { Look, Couleur } from '../commun/types.js';
 import type { PartageBody, PartageHabilleBuste } from './corps.js';
@@ -50,8 +51,16 @@ export function modeleBassin({ look, loft, pt, carrure, top, rayons, add, boule,
             look.jupe,
             0,
           ],
-          [0, 0.92, 0, 0.178 * carrure, 0.137 * carrure, look.jupe, 0],
-          [0, 1, 0, 0.17 * carrure, 0.13 * carrure, look.jupe, 0],
+          [
+            0,
+            0.92,
+            0,
+            (look.coat ? 0.156 : 0.178) * carrure,
+            (look.coat ? 0.122 : 0.137) * carrure,
+            look.jupe,
+            0,
+          ],
+          [0, 1, 0, (look.coat ? 0.15 : 0.17) * carrure, (look.coat ? 0.115 : 0.13) * carrure, look.jupe, 0],
           [0, 1.004, 0, 0.14 * carrure, 0.1 * carrure, look.jupe, 0],
         ],
         26,
@@ -76,7 +85,7 @@ export function habilleLong({ look, souple, loft, carrure, DOS, add, boule }: Pa
           [0, 1.25, 0, 0.176 * carrure, 0.14 * carrure, c, DOS],
           [0, 1.35, 0, 0.168 * carrure, 0.122 * carrure, c, DOS],
           [0, 1.41, 0, 0.125 * carrure, 0.098 * carrure, c, DOS],
-          [0, 1.455, 0, 0.078, 0.074, c, DOS],
+          [0, 1.455, 0, 0.07 * carrure + 0.012, 0.066 * carrure + 0.012, c, DOS],
         ],
         22,
       ),
@@ -212,7 +221,32 @@ export function habilleBuste({
       DOS,
     );
   }
+  finitions({ look, add, tore, DOS, top, carrure });
   poseAccessoires({ look, add, DOS, boule, devant, carrure, ruban, bretelle });
+}
+
+/** Les finitions d'un haut simple : le col et l'ourlet, en maille plus foncée. */
+function finitions({ look, add, tore, DOS, top, carrure }: PartageBody) {
+  const bord = melange(top, '#2a1a30', 0.14);
+  if (!look.coat && !look.robe && !look.capuche && !look.echarpe && !look.cravate && !look.foulard)
+    add(
+      tore(0.064, 0.0125, 8, 22)
+        .scale(1.06, 0.98, 1)
+        .rotateX(PI / 2 + 0.16)
+        .translate(0, 1.447, 0.003),
+      bord,
+      DOS,
+    );
+  if (!look.coat && !look.robe && !look.jupe && !look.salopette && !look.apron)
+    add(
+      tore(1, 0.085, 8, 24)
+        .rotateX(PI / 2)
+        .scale(0.156 * carrure, 0.19, 0.116 * carrure)
+        .translate(0, 1.0, 0),
+      bord,
+      0,
+      look.doudoune ? MATIERE.satin : MATIERE.tissu,
+    );
 }
 
 /** Cravate, nœud, collier et sacs. */
@@ -296,7 +330,7 @@ export function poseAccessoires({
 /** L'objet tenu : téléphone, café, canne, baguette ou cabas. */
 export function modeleObjet(
   look: Look,
-  add: (forme: THREE.BufferGeometry, couleur: Couleur, os: number) => void,
+  add: (forme: THREE.BufferGeometry, couleur: Couleur | Couleur[], os: number, matiere?: number) => void,
   gelule: (r: number, l: number, finesse?: number) => THREE.CapsuleGeometry,
   DOS: any,
   boule: (
