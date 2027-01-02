@@ -27,6 +27,7 @@ export interface Niveau {
  * - ombre : taille de l'image d'ombre ; champ : étendue des ombres en mètres ; saute : une ombre calculée toutes les n images
  * - vue : distance d'affichage ; relief et fin : portée du relief des façades, simple puis détaillé
  * - arbres, objets, gens : distance du dessin détaillé de chacun ; foule : nombre de passants
+ * - bosquets : distance au-delà de laquelle les arbres prennent leur forme la plus simple
  * - lampes : nombre de réverbères qui éclairent vraiment ; grain : 1 si les matières ont un léger relief
  */
 export const NIVEAUX: Niveau[] = [
@@ -43,7 +44,8 @@ export const NIVEAUX: Niveau[] = [
     relief: 48,
     fin: 0,
     vue: 360,
-    arbres: 0,
+    arbres: -Infinity,
+    bosquets: 90,
     objets: 90,
     gens: 3,
     foule: 14,
@@ -64,6 +66,7 @@ export const NIVEAUX: Niveau[] = [
     fin: 24,
     vue: 560,
     arbres: 30,
+    bosquets: 130,
     objets: 170,
     gens: 8,
     foule: 24,
@@ -84,6 +87,7 @@ export const NIVEAUX: Niveau[] = [
     fin: 46,
     vue: 800,
     arbres: 55,
+    bosquets: 180,
     objets: 300,
     gens: 16,
     foule: 36,

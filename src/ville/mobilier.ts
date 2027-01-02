@@ -2,7 +2,7 @@
  * Arbres, réverbères, bancs et parasols : un modèle de chaque, recopié partout.
  */
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { rng, toon } from '../image/textures.js';
 import { boiteArrondie } from '../commun/geo.js';
 import type { Point } from '../commun/types.js';
@@ -18,8 +18,9 @@ export const mobilier = {
     liste: any[],
     ombre: boolean = true,
     pas: number = 125,
-    loin: any = null,
+    plusLoin: any[] = null,
   ) {
+    // plusLoin : formes plus simples à montrer avec la distance, de la plus proche à la plus lointaine
     // liste [x,y,z,rot,échelle]
     const groupes = new Map();
     for (const l of liste) {
@@ -40,7 +41,8 @@ export const mobilier = {
       m.castShadow = ombre;
       m.receiveShadow = true;
       m.computeBoundingSphere();
-      if (loin) m.userData.arbre = [forme, loin];
+      if (plusLoin) m.userData.arbre = [forme, ...plusLoin];
+      if (forme.userData.ombre) ombreSimple(m, forme);
       this.mailles(m);
     }
   },
@@ -49,21 +51,31 @@ export const mobilier = {
   modeles(this: Ville) {
     const feuillage = modeleFeuillage();
     const tr = mergeGeometries([
-      new THREE.CylinderGeometry(0.14, 0.24, 4.4, 7, 1).translate(0, 2.2, 0),
-      new THREE.CylinderGeometry(0.05, 0.1, 2.6, 5).translate(0, 1.3, 0).rotateZ(0.6).translate(0, 3.6, 0),
-      new THREE.CylinderGeometry(0.05, 0.1, 2.6, 5)
+      new THREE.CylinderGeometry(0.14, 0.24, 4.4, 7, 1, true).translate(0, 2.2, 0),
+      new THREE.CylinderGeometry(0.05, 0.1, 2.6, 5, 1, true)
+        .translate(0, 1.3, 0)
+        .rotateZ(0.6)
+        .translate(0, 3.6, 0),
+      new THREE.CylinderGeometry(0.05, 0.1, 2.6, 5, 1, true)
         .translate(0, 1.3, 0)
         .rotateZ(-0.6)
         .rotateY(1)
         .translate(0, 3.4, 0),
     ]);
+    const poteau = new THREE.CylinderGeometry(0.15, 0.24, 4.4, 4, 1, true).translate(0, 2.2, 0);
+    poteau.userData.portee = 400;
     this.arbre = {
       tronc: tr,
+      poteau,
       crown: feuillage,
       h: [
         [5, 52, 2.3, 2.3, 2.4, 2.4],
         [9, 46, 2.2, 2.4, 2.3, 2.5],
-      ].map(([a, n, w, h, w2, h2]) => [feuillage(a, n, w, h), feuillage(a, n, w2, h2, 5.6, false)]),
+      ].map(([a, n, w, h, w2, h2]) => [
+        feuillage(a, n, w, h),
+        feuillage(a, n, w2, h2, 5.6, 1),
+        feuillage(a, n, w2, h2, 5.6, 0),
+      ]),
     };
     const S = modeleMeubles(this);
     const par = mergeGeometries([
@@ -80,9 +92,9 @@ export const mobilier = {
   // pose le mobilier d'un carré
   /** Pose les arbres, réverbères, bancs et parasols d'un carré. */
   meubler(this: Ville, carre: any) {
-    const { tronc, h } = this.arbre;
-    this.inst(tronc, this.M.bark, carre.T, true, 80, tronc);
-    h.forEach(([p, l]: any, i: string) => this.inst(p, this.M['leaf' + i], carre.A[i], true, 80, l));
+    const { tronc, poteau, h } = this.arbre;
+    this.inst(tronc, this.M.bark, carre.T, true, 80, [tronc, poteau]);
+    h.forEach(([p, ...loin]: any, i: string) => this.inst(p, this.M['leaf' + i], carre.A[i], true, 80, loin));
     for (const k in this.meubles)
       for (const [g, m, o = true] of this.meubles[k]) this.inst(g, m, carre[k], o);
     carre.um.forEach((l: any[], i: any) => l.length && this.inst(...(this.parasols[i] as Point), l));
@@ -90,12 +102,36 @@ export const mobilier = {
   },
 };
 
+/** L'ombre d'un arbre proche se contente de la version simple, rangée à la suite de la version détaillée. */
+function ombreSimple(m: THREE.InstancedMesh, forme: THREE.BufferGeometry) {
+  const { detail, ombre } = forme.userData;
+  m.onBeforeShadow = (_r, _o, _c, _l, g) => g == forme && g.setDrawRange(detail, ombre);
+  m.onAfterShadow = (_r, _o, _c, _l, g) => g == forme && g.setDrawRange(0, detail);
+}
+
+/** Une boule de feuillage : centre, rayons, et bosses de sa surface selon la direction. */
+interface Boule {
+  C: number[];
+  S: number[];
+  bosse: (x: number, y: number, z: number) => number;
+}
+
+/** Vrai si le point est enfoui dans une autre boule : on ne le verra jamais. marge : part du rayon jugée sûre. */
+const enfoui = (boules: Boule[], sauf: Boule, p: number[], marge: number) =>
+  boules.some((b) => {
+    if (b == sauf) return false;
+    const [x, y, z] = p.map((v, k) => (v - b.C[k]) / b.S[k]),
+      r = Math.hypot(x, y, z) || 1e-6;
+    return r < marge * b.bosse(x / r, y / r, z / r);
+  });
+
 /** Le feuillage : des boules bosselées, hérissées de petites feuilles. */
 function modeleFeuillage() {
   // feuillage : boules bosselées, hérissées de petites feuilles qui adoucissent la silhouette
   /**
    * graine : graine du hasard ; n : nombre de feuilles ; w, h : rayon et hauteur ; y0 : hauteur du centre ;
-   * fin : faux pour la version simplifiée, vue de loin.
+   * detail : 2 de près (avec les feuilles), 1 à mi-distance, 0 au loin.
+   * Les boules se chevauchent : les facettes enfouies dans une voisine sont retirées, puisqu'on ne les voit pas.
    */
   const feuillage = (
     graine: number,
@@ -103,13 +139,19 @@ function modeleFeuillage() {
     w: number,
     h: number,
     y0: number = 5.6,
-    fin: boolean = true,
-  ) => {
+    detail: number = 2,
+  ): THREE.BufferGeometry => {
     const R = rng(graine),
-      o = [],
       small = y0 < 2,
       k = small ? 2 : 6,
-      F: Record<string, any[]> = { p: [], n: [], c: [], i: [] };
+      boules: Boule[] = [],
+      // position, normale et couleur de chaque sommet
+      F: Record<string, number[]> = { p: [], n: [], c: [], i: [] },
+      feuilles: { b: Boule; pied: number[]; coins: number[][]; N: number[]; v: number }[] = [],
+      teinte = (y: number): number => Math.min(1.12, Math.max(0.7, 0.92 + ((y - y0) / h) * 0.24)),
+      // une boule à vingt faces paraît plus petite que la sphère qui l'entoure : on la gonfle
+      gonfle = detail ? 1 : 1.12,
+      marge = [0.8, 0.9, 0.94][detail];
     for (let i = 0; i < k; i++) {
       const a = i * 2.4 + R(),
         top = i == k - 1,
@@ -122,63 +164,82 @@ function modeleFeuillage() {
           1 +
           0.07 * Math.sin(x * 5 + ph) * Math.sin(y * 6 + ph * 2) * Math.sin(z * 5 + ph * 3) +
           0.04 * Math.sin(x * 11 + y * 9 + ph),
-        teinte = (y: number): number => Math.min(1.12, Math.max(0.7, 0.92 + ((y - y0) / h) * 0.24));
-      const g = new THREE.IcosahedronGeometry(1, fin ? 2 : 1).deleteAttribute('uv'),
-        p = g.attributes.position,
-        c = [];
-      for (let q = 0; q < p.count; q++) {
-        const [x, y, z] = [p.getX(q), p.getY(q), p.getZ(q)],
-          b = bosse(x, y, z);
-        p.setXYZ(q, C[0] + x * b * S[0], C[1] + y * b * S[1], C[2] + z * b * S[2]);
-        const v = teinte(C[1] + y * S[1]) * (0.9 + (b - 1) * 2);
-        c.push(v, v, v * 0.95);
-      }
-      g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
-      o.push(g);
+        b: Boule = { C, S, bosse };
+      boules.push(b);
       for (let q = 0, m = small ? 46 : 62; q < m; q++) {
         const u = R() * 2 - 1,
           t = R() * 6.283,
           e = Math.sqrt(1 - u * u),
           N = new THREE.Vector3(Math.cos(t) * e, u, Math.sin(t) * e),
-          b = bosse(N.x, N.y, N.z),
-          O = new THREE.Vector3(
-            C[0] + N.x * b * S[0] * 0.97,
-            C[1] + N.y * b * S[1] * 0.97,
-            C[2] + N.z * b * S[2] * 0.97,
-          ),
+          r = bosse(N.x, N.y, N.z) * 0.97,
+          O = new THREE.Vector3(C[0] + N.x * r * S[0], C[1] + N.y * r * S[1], C[2] + N.z * r * S[2]),
           T = new THREE.Vector3(R() - 0.5, R() - 0.5, R() - 0.5).cross(N).normalize(),
           B = N.clone().cross(T),
           l = (small ? 0.16 : 0.3) * (0.7 + R() * 0.6),
           D = T.clone().multiplyScalar(0.75).addScaledVector(N, 0.55).normalize(),
-          v = teinte(O.y) * (0.92 + R() * 0.2),
-          z = F.p.length / 3;
-        if (!fin) continue;
-        for (const [f, s2, r] of [
+          v = teinte(O.y) * (0.92 + R() * 0.2);
+        if (detail < 2) continue;
+        const coins = [
           [0, 0, 0],
           [0.5, 0.34, 0.06],
           [1, 0, 0],
           [0.5, -0.34, 0.06],
-        ]) {
-          const V = O.clone()
+        ].map(([f, s2, r]) =>
+          O.clone()
             .addScaledVector(D, l * f)
             .addScaledVector(B, l * s2)
-            .addScaledVector(N, r * l);
-          F.p.push(V.x, V.y, V.z);
-          F.n.push(N.x, N.y, N.z);
-          F.c.push(v, v, v * 0.95);
-        }
-        F.i.push(z, z + 1, z + 2, z, z + 2, z + 3);
+            .addScaledVector(N, r * l)
+            .toArray(),
+        );
+        feuilles.push({ b, pied: O.toArray(), coins, N: N.toArray(), v });
       }
     }
+    for (const b of boules) {
+      const g = mergeVertices(
+          new THREE.IcosahedronGeometry(1, detail).deleteAttribute('uv').deleteAttribute('normal'),
+        ),
+        p = g.attributes.position,
+        debut = F.p.length / 3,
+        cache: boolean[] = [];
+      for (let q = 0; q < p.count; q++) {
+        const [x, y, z] = [p.getX(q), p.getY(q), p.getZ(q)],
+          r = b.bosse(x, y, z),
+          P = [x, y, z].map((u, k) => b.C[k] + u * r * b.S[k] * gonfle),
+          v = teinte(b.C[1] + y * b.S[1]) * (0.9 + (r - 1) * 2);
+        F.p.push(...P);
+        F.n.push(x, y, z);
+        F.c.push(v, v, v * 0.95);
+        cache.push(enfoui(boules, b, P, marge));
+      }
+      for (let q = 0; q < g.index.count; q += 3) {
+        const T = [0, 1, 2].map((k) => g.index.getX(q + k));
+        if (!T.every((k) => cache[k])) F.i.push(...T.map((k) => debut + k));
+      }
+    }
+    for (const { b, pied, coins, N, v } of feuilles) {
+      if (enfoui(boules, b, pied, 0.97) && enfoui(boules, b, coins[2], 0.97)) continue;
+      const z = F.p.length / 3;
+      for (const V of coins) {
+        F.p.push(...V);
+        F.n.push(...N);
+        F.c.push(v, v, v * 0.95);
+      }
+      F.i.push(z, z + 1, z + 2, z, z + 2, z + 3);
+    }
     const f = new THREE.BufferGeometry();
-    for (const [k, a] of [
+    for (const [nom, a] of [
       ['position', F.p],
       ['normal', F.n],
       ['color', F.c],
-    ] as [string, any[]][])
-      f.setAttribute(k, new THREE.Float32BufferAttribute(a, 3));
+    ] as [string, number[]][])
+      f.setAttribute(nom, new THREE.Float32BufferAttribute(a, 3));
     f.setIndex(F.i);
-    return fin ? mergeGeometries([...o, f.toNonIndexed()]) : mergeGeometries(o);
+    if (detail < 2) return f;
+    const simple = feuillage(graine, n, w, h, y0, 1),
+      tout = mergeGeometries([f, simple]);
+    tout.userData = { detail: F.i.length, ombre: simple.index.count };
+    tout.setDrawRange(0, F.i.length);
+    return tout;
   };
   return feuillage;
 }

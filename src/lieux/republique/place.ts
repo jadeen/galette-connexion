@@ -296,7 +296,7 @@ function arbresEnBoule(
     g.computeVertexNormals();
     return g;
   };
-  city.inst(boule(20), city.M.leaf0, L, true, 80, boule(9));
+  city.inst(boule(20), city.M.leaf0, L, true, 80, [boule(9)]);
 }
 
 /** Graminées, lavandes, haies basses et fleurs. */

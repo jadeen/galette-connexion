@@ -271,15 +271,15 @@ export function chezyLife(city: City) {
             platane(x + n[0] * s * 1.2, z + n[1] * s * 1.2, 0.9 + R() * 0.5);
         }
       }
-  const { tronc, crown } = city.arbre;
-  city.inst(tronc, city.M.platane, T, true, 160);
+  const { tronc, poteau, crown } = city.arbre;
+  city.inst(tronc, city.M.platane, T, true, 160, [tronc, poteau]);
   for (const [l, ...c] of [
     [A[0], 5, 52, 2.1, 2.3, 5.6],
     [A[1], 9, 46, 1.9, 2.6, 5.6],
     [H[0], 12, 26, 1, 0.8, 0.9],
     [H[1], 14, 24, 0.9, 1.1, 1.1],
   ])
-    city.inst(crown(...c), city.M.leaf0, l, true, 80, crown(...c, false));
+    city.inst(crown(...c), city.M.leaf0, l, true, 80, [crown(...c, 1), crown(...c, 0)]);
   const pres = (x: number, z: number) =>
     city.D.cross.some((c) => Math.hypot(c[0] - x, c[1] - z) < 6) ||
     city.D.roads.some(

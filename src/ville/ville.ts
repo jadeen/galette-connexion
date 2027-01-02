@@ -303,9 +303,15 @@ export class Ville {
     this.vu = [x, z, reglage];
     for (const b of this.blocsVus()) {
       const distance = Math.hypot(b.x - x, b.z - z) - b.r;
-      b.m.visible = distance < (b.objet ? reglage.objets : reglage.vue);
+      // arbres : détaillés de près, simples à mi-distance, réduits à vingt faces par boule au loin
       const l = b.m.userData.arbre;
-      if (l) b.m.geometry = l[distance < reglage.arbres && reglage.arbres ? 0 : 1];
+      if (l) {
+        const rang = distance < reglage.arbres ? 0 : distance < reglage.bosquets ? 1 : 2;
+        b.m.geometry = l[Math.min(l.length - 1, rang)];
+      }
+      // « portee » : une forme trop fine pour se voir de loin, comme un tronc
+      b.m.visible =
+        distance < Math.min(b.objet ? reglage.objets : reglage.vue, b.m.geometry.userData.portee || Infinity);
     }
   }
   /** Prépare le plan : contours, rues, puis grille des rues pour retrouver vite la plus proche. */
