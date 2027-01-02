@@ -46,6 +46,7 @@ npm start
 
 - `src/main.ts` : point de départ
 - `src/jeu/` : démarrage, boucle, joueur, conduite, circulation, histoire, commandes, cartes
+- `src/jeu/sauvegarde.ts` : l'avancement du joueur, gardé dans son navigateur, sans compte ni serveur
 - `src/ville/` : construction de la ville et chargement par quartiers autour du joueur
 - `src/lieux/` : monuments, halles, place de la République, gare, boulevard de Chézy, et, dans `rues/`, une fiche par rue dessinée d'après les photos de rue de [Panoramax](https://panoramax.fr)
 - `src/personnages/` : corps, animation, émotions et garde-robe

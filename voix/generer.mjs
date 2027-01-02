@@ -4,7 +4,8 @@
 //   node voix/generer.mjs b c              seulement ces lots : a histoire, b Piccante, c passants et marchands, d métro, e cris
 //   node voix/generer.mjs a1-03-mado       refait une réplique précise
 //
-// La clé Google est demandée au clavier, sans s'afficher, et n'est écrite nulle part.
+// La clé Google est lue dans le fichier .env, à la racine du projet : GOOGLE_AUDIO_AI=ta_clé
+// Ce fichier est ignoré par Git. Sans lui, la clé est demandée au clavier, sans s'afficher.
 // Les sons déjà faits ne sont pas refaits : on peut arrêter et relancer quand on veut.
 // L'offre gratuite de Google donne 10 sons par jour : relancer la même commande chaque jour.
 import fs from 'fs';
@@ -28,7 +29,9 @@ const fichier = (r) => path.join(SONS, r.fichier + '.wav'),
   aFaire = TOUT.filter((r) => precise(r) || (demandes.includes(r.lot) && !fs.existsSync(fichier(r))));
 if (!aFaire.length) fin('Tous ces sons sont déjà faits.', 0);
 
-const cle = (process.env.GEMINI_API_KEY || (await demandeCle())).trim();
+const ENV = path.join(ICI, '..', '.env');
+if (fs.existsSync(ENV)) process.loadEnvFile(ENV);
+const cle = (process.env.GOOGLE_AUDIO_AI || (await demandeCle())).trim();
 if (!cle) fin('Aucune clé saisie.');
 fs.mkdirSync(SONS, { recursive: true });
 console.log(`${aFaire.length} réplique(s) à fabriquer.`);

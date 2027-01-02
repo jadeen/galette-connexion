@@ -49,6 +49,8 @@ window.shot = (views) => {
 };
 // Prépare la page : lance la partie, charge les tests, passe l'introduction ; rue(x,z,k) vise la rue la plus proche
 window.pret = async () => {
+  // une partie neuve à chaque essai ; ouvrir le jeu sur 127.0.0.1 pour ne pas toucher à la sauvegarde de localhost
+  localStorage.removeItem('galettePartie');
   document.getElementById('play').click();
   for (const f of ['auto', 'fuzz', 'halles', 'chezy', 'voyage'])
     await new Promise((r) => {

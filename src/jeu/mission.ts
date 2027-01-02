@@ -10,6 +10,8 @@ import { STORY } from './histoire.js';
 import { doigt as DOIGT } from './tactile.js';
 import { leave, enter } from './conduite.js';
 import { marker } from './decor.js';
+import { save } from './sauvegarde.js';
+import type { Sauvegarde } from './sauvegarde.js';
 
 /** Ouvre un dialogue. repliques : répliques (histoire.ts) ; apres : ce qu'on fait après la dernière. */
 export function talk(repliques: any[], apres?: () => void) {
@@ -82,12 +84,30 @@ export function setStep(etape: number) {
   save();
 }
 
-/** Garde les galettes trouvées dans le navigateur du joueur. */
-export const save = () => {
-  try {
-    localStorage.galette = JSON.stringify([...partie.gold]);
-  } catch (e) {}
-};
+/**
+ * Reprend une partie enregistrée, au début de son étape. Les étapes minutées ou mises en scène
+ * repartent de leur point de départ ; ailleurs, on retrouve le joueur là où il était.
+ */
+export async function reprends(s: Sauvegarde) {
+  const fiche = STORY.steps[s.step],
+    van = partie.van,
+    auVolant = fiche?.start == 'load' || (s.auVolant && fiche?.type != 'chase'),
+    placeVan = (fiche?.start == 'load' && s.depart) || s.van,
+    ou = auVolant ? placeVan : fiche?.type == 'chase' ? partie.places.lices : s.joueur;
+  // le quartier doit être là avant d'y poser quelqu'un ; sans réseau, on n'attend pas plus
+  Object.assign(monde.joueur, { x: ou.x, z: ou.z });
+  await monde.city.attends(ou.x, ou.z);
+  Object.assign(partie, { begun: true, money: s.money, t: s.t, knock: s.knock, fresh: s.fresh });
+  partie.vanLoad = s.depart;
+  Object.assign(van, placeVan);
+  van.vx = van.vz = van.v = 0;
+  van.sync(0);
+  Object.assign(monde.joueur, monde.city.free(ou.x, ou.z, 0.5), { y: 0, v: 0, yaw: s.joueur.yaw });
+  if (auVolant) enter(van);
+  vue.cap = auVolant ? van.yaw : s.joueur.yaw;
+  if (!fiche) npcs.juge.home = npcs.juge.mode = 'cheer';
+  setStep(s.step);
+}
 
 /** Ce qui se passe au début de certaines étapes (champ « start » de histoire.ts). */
 const ACTIONS: Record<string, () => void> = {
@@ -183,6 +203,7 @@ function fail(texte: string) {
 }
 function ending() {
   partie.step = STORY.steps.length;
+  save();
   const m = Math.floor(partie.t / 60),
     s = Math.floor(partie.t % 60);
   $('efr').textContent = Math.round(partie.fresh) + ' %';

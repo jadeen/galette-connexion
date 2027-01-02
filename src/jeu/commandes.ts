@@ -2,7 +2,9 @@
  * Les commandes : clavier, souris, écran tactile, boutons du menu, et la touche E (use).
  */
 import { partie, monde, vue, npcs, cars, peds, touches, star } from './etat.js';
-import { nextLine, target, talk, finishStep, setStep } from './mission.js';
+import { nextLine, target, talk, finishStep, reprends, setStep } from './mission.js';
+import { lis, oublie, save } from './sauvegarde.js';
+import { golds } from './decor.js';
 import { toast, dist, $, borne } from './outils.js';
 import { poseVelo, prendsVelo } from './velo.js';
 import { leave, enter } from './conduite.js';
@@ -206,8 +208,10 @@ document.addEventListener('pointerlockchange', () =>
   document.body.classList.toggle('visee', !!document.pointerLockElement),
 );
 document.addEventListener('visibilitychange', () => {
+  if (document.hidden) save();
   if (document.hidden && DOIGT.on && partie.on) pause(true);
 });
+addEventListener('pagehide', save);
 toile.addEventListener('webglcontextlost', (e: any) => {
   e.preventDefault();
   try {
@@ -240,16 +244,62 @@ function pause(active: boolean) {
     radio.vol(0);
     document.exitPointerLock?.();
     hush();
+    save();
   } else radio.vol(0.3);
 }
-$('play').onclick = () => {
+/** Le menu d'accueil : « Jouer », ou « Continuer » et « Nouvelle partie » s'il y a une partie enregistrée. */
+function accueil() {
+  const s = lis(),
+    fiche = s && STORY.steps[s.step];
+  $('play').textContent = s ? 'Continuer' : 'Jouer';
+  $('neuf').hidden = $('ou').hidden = !s;
+  $('neuf').textContent = 'Nouvelle partie';
+  if (s)
+    $('ou').textContent =
+      (fiche
+        ? `Étape ${s.step + 1} sur ${STORY.steps.length} : ${fiche.txt}`
+        : 'Histoire terminée, balade libre') + ` · ${s.money} € · ${partie.gold.size} / 40 galettes dorées`;
+}
+accueil();
+/** Recommencer efface tout : on demande donc de toucher deux fois. */
+$('neuf').onclick = () => {
+  const b = $('neuf');
+  if (b.dataset.sur) {
+    delete b.dataset.sur;
+    oublie();
+    for (const g of golds) {
+      g.got = false;
+      g.m.visible = true;
+    }
+    accueil();
+    return $('play').click();
+  }
+  b.dataset.sur = '1';
+  b.textContent = 'Tout effacer ?';
+  setTimeout(() => {
+    if (!b.dataset.sur) return;
+    delete b.dataset.sur;
+    b.textContent = 'Nouvelle partie';
+  }, 4000);
+};
+$('play').onclick = async () => {
   initAudio();
   if (DOIGT.on && !document.fullscreenElement)
     document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch?.(() => {});
-  pause(false);
   $('play').blur();
+  const s = !partie.begun && lis();
+  if (s) {
+    const b = $('play') as HTMLButtonElement;
+    b.disabled = ($('neuf') as HTMLButtonElement).disabled = true;
+    b.textContent = 'On y retourne…';
+    await reprends(s);
+    b.disabled = false;
+  }
+  $('neuf').hidden = $('ou').hidden = true;
+  pause(false);
   if (!partie.begun) {
     partie.begun = true;
+    partie.t = 0;
     vue.cap = monde.joueur.yaw;
     setStep(0);
     talk(STORY.intro);
